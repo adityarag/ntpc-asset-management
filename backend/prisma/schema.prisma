@@ -1,0 +1,633 @@
+// NTPC Digital IT Asset Management System
+// Prisma Schema — PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// ENUM DEFINITIONS
+// ─────────────────────────────────────────────
+
+enum AssetStatus {
+  AVAILABLE
+  ISSUED
+  DISPOSED
+  UNDER_REPAIR
+  RETURNED
+}
+
+enum AssignmentStatus {
+  ISSUED
+  RETURNED
+  TRANSFERRED
+}
+
+enum ComputerType {
+  DESKTOP
+  LAPTOP
+  SERVER
+  WORKSTATION
+  ALL_IN_ONE
+  MINI_PC
+  OTHER
+}
+
+enum PrinterType {
+  INKJET
+  LASER
+  DOT_MATRIX
+  SCANNER
+  MULTIFUNCTION
+  PLOTTER
+  OTHER
+}
+
+enum NetworkComponentType {
+  SWITCH
+  ROUTER
+  FIREWALL
+  ACCESS_POINT
+  MODEM
+  PATCH_PANEL
+  MEDIA_CONVERTER
+  OTHER
+}
+
+enum CCTVType {
+  IP_CAMERA
+  ANALOG_CAMERA
+  PTZ_CAMERA
+  DOME_CAMERA
+  BULLET_CAMERA
+  DVR
+  NVR
+  OTHER
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  ISSUE
+  RETURN
+  TRANSFER
+  EXPORT
+  IMPORT
+  BACKUP
+  RESTORE
+}
+
+// ─────────────────────────────────────────────
+// USERS (Admin Login)
+// ─────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(uuid())
+  username     String   @unique
+  password     String   // bcrypt hashed
+  fullName     String
+  role         String   @default("ADMIN")
+  isActive     Boolean  @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  auditLogs    AuditLog[]
+
+  @@map("users")
+}
+
+// ─────────────────────────────────────────────
+// LOCATIONS & SUBLOCATIONS
+// ─────────────────────────────────────────────
+
+model Location {
+  id           String       @id @default(uuid())
+  name         String       @unique
+  description  String?
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  subLocations SubLocation[]
+  employees    Employee[]
+  computers    Computer[]
+  printers     Printer[]
+  networkDevices NetworkDevice[]
+  upsDevices   UpsDevice[]
+  cctvDevices  CctvDevice[]
+  otherComponents OtherComponent[]
+  assetAssignments AssetAssignment[]
+
+  @@map("locations")
+}
+
+model SubLocation {
+  id           String    @id @default(uuid())
+  name         String
+  locationId   String
+  description  String?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  location     Location  @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  employees    Employee[]
+  computers    Computer[]
+  printers     Printer[]
+  networkDevices NetworkDevice[]
+  upsDevices   UpsDevice[]
+  cctvDevices  CctvDevice[]
+  otherComponents OtherComponent[]
+  assetAssignments AssetAssignment[]
+
+  @@unique([name, locationId])
+  @@map("sublocations")
+}
+
+// ─────────────────────────────────────────────
+// VENDORS
+// ─────────────────────────────────────────────
+
+model Vendor {
+  id           String   @id @default(uuid())
+  name         String   @unique
+  contactPerson String?
+  phone        String?
+  email        String?
+  address      String?
+  gstNumber    String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  stockEntries    StockEntry[]
+  sundryPurchases SundryPurchase[]
+
+  @@map("vendors")
+}
+
+// ─────────────────────────────────────────────
+// EMPLOYEES
+// ─────────────────────────────────────────────
+
+model Employee {
+  id            String    @id @default(uuid())
+  employeeId    String    @unique  // NTPC Employee ID
+  name          String
+  designation   String?
+  contactNumber String?
+  emailId       String?
+  raxNumber     String?
+  locationId    String?
+  subLocationId String?
+  remarks       String?
+  isDeleted     Boolean   @default(false)
+  deletedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  location      Location?    @relation(fields: [locationId], references: [id])
+  subLocation   SubLocation? @relation(fields: [subLocationId], references: [id])
+  assignments   AssetAssignment[]
+  assetHistories AssetHistory[]
+
+  @@index([employeeId])
+  @@index([name])
+  @@index([locationId])
+  @@map("employees")
+}
+
+// ─────────────────────────────────────────────
+// COMPUTERS
+// ─────────────────────────────────────────────
+
+model Computer {
+  id               String        @id @default(uuid())
+  computerType     ComputerType  @default(DESKTOP)
+  cpuMake          String?
+  modelNumber      String?
+  serialNumber     String        @unique
+  poNumber         String?
+  poDate           DateTime?
+  warrantyStart    DateTime?
+  warrantyEnd      DateTime?
+  installationDate DateTime?
+  assetNumber      String?       @unique
+  ipAddress        String?
+  macAddress       String?
+  locationId       String?
+  subLocationId    String?
+  remarks          String?
+  status           AssetStatus   @default(AVAILABLE)
+  qrCode           String?
+  isDeleted        Boolean       @default(false)
+  deletedAt        DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  location         Location?     @relation(fields: [locationId], references: [id])
+  subLocation      SubLocation?  @relation(fields: [subLocationId], references: [id])
+  assignments      AssetAssignment[]
+  assetHistories   AssetHistory[]
+  warrantyTracking WarrantyTracking?
+
+  @@index([serialNumber])
+  @@index([assetNumber])
+  @@index([status])
+  @@index([locationId])
+  @@map("computers")
+}
+
+// ─────────────────────────────────────────────
+// PRINTERS / SCANNERS
+// ─────────────────────────────────────────────
+
+model Printer {
+  id               String       @id @default(uuid())
+  printerType      PrinterType  @default(LASER)
+  make             String?
+  modelNumber      String?
+  serialNumber     String       @unique
+  poNumber         String?
+  poDate           DateTime?
+  warrantyStart    DateTime?
+  warrantyEnd      DateTime?
+  installationDate DateTime?
+  assetNumber      String?      @unique
+  ipAddress        String?
+  locationId       String?
+  subLocationId    String?
+  status           AssetStatus  @default(AVAILABLE)
+  remarks          String?
+  qrCode           String?
+  isDeleted        Boolean      @default(false)
+  deletedAt        DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  location         Location?    @relation(fields: [locationId], references: [id])
+  subLocation      SubLocation? @relation(fields: [subLocationId], references: [id])
+  assignments      AssetAssignment[]
+  assetHistories   AssetHistory[]
+  warrantyTracking WarrantyTracking?
+
+  @@index([serialNumber])
+  @@index([status])
+  @@map("printers")
+}
+
+// ─────────────────────────────────────────────
+// NETWORK EQUIPMENT
+// ─────────────────────────────────────────────
+
+model NetworkDevice {
+  id               String               @id @default(uuid())
+  componentType    NetworkComponentType @default(SWITCH)
+  companyMake      String?
+  modelNumber      String?
+  serialNumber     String               @unique
+  poNumber         String?
+  poDate           DateTime?
+  warrantyStart    DateTime?
+  warrantyEnd      DateTime?
+  installationDate DateTime?
+  assetNumber      String?              @unique
+  ipAddress        String?
+  locationId       String?
+  subLocationId    String?
+  status           AssetStatus          @default(AVAILABLE)
+  remarks          String?
+  qrCode           String?
+  isDeleted        Boolean              @default(false)
+  deletedAt        DateTime?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  location         Location?    @relation(fields: [locationId], references: [id])
+  subLocation      SubLocation? @relation(fields: [subLocationId], references: [id])
+  assignments      AssetAssignment[]
+  assetHistories   AssetHistory[]
+  warrantyTracking WarrantyTracking?
+
+  @@index([serialNumber])
+  @@index([status])
+  @@map("network_devices")
+}
+
+// ─────────────────────────────────────────────
+// UPS DEVICES
+// ─────────────────────────────────────────────
+
+model UpsDevice {
+  id               String      @id @default(uuid())
+  upsRating        String?
+  make             String?
+  modelNumber      String?
+  serialNumber     String      @unique
+  poNumber         String?
+  poDate           DateTime?
+  warrantyStart    DateTime?
+  warrantyEnd      DateTime?
+  installationDate DateTime?
+  assetNumber      String?     @unique
+  ipAddress        String?
+  locationId       String?
+  subLocationId    String?
+  remarks          String?
+  status           AssetStatus @default(AVAILABLE)
+  qrCode           String?
+  isDeleted        Boolean     @default(false)
+  deletedAt        DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  location         Location?    @relation(fields: [locationId], references: [id])
+  subLocation      SubLocation? @relation(fields: [subLocationId], references: [id])
+  assignments      AssetAssignment[]
+  assetHistories   AssetHistory[]
+  warrantyTracking WarrantyTracking?
+
+  @@index([serialNumber])
+  @@index([status])
+  @@map("ups_devices")
+}
+
+// ─────────────────────────────────────────────
+// CCTV DEVICES
+// ─────────────────────────────────────────────
+
+model CctvDevice {
+  id               String     @id @default(uuid())
+  cctvType         CCTVType   @default(IP_CAMERA)
+  make             String?
+  modelNumber      String?
+  serialNumber     String     @unique
+  poNumber         String?
+  poDate           DateTime?
+  warrantyStart    DateTime?
+  warrantyEnd      DateTime?
+  installationDate DateTime?
+  assetNumber      String?    @unique
+  ipAddress        String?
+  locationId       String?
+  subLocationId    String?
+  status           AssetStatus @default(AVAILABLE)
+  remarks          String?
+  qrCode           String?
+  isDeleted        Boolean    @default(false)
+  deletedAt        DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  location         Location?    @relation(fields: [locationId], references: [id])
+  subLocation      SubLocation? @relation(fields: [subLocationId], references: [id])
+  assignments      AssetAssignment[]
+  assetHistories   AssetHistory[]
+  warrantyTracking WarrantyTracking?
+
+  @@index([serialNumber])
+  @@index([status])
+  @@map("cctv_devices")
+}
+
+// ─────────────────────────────────────────────
+// OTHER COMPONENTS
+// ─────────────────────────────────────────────
+
+model OtherComponent {
+  id               String      @id @default(uuid())
+  itemName         String
+  companyMake      String?
+  modelNumber      String?
+  serialNumber     String      @unique
+  poNumber         String?
+  poDate           DateTime?
+  warrantyStart    DateTime?
+  warrantyEnd      DateTime?
+  installationDate DateTime?
+  assetNumber      String?     @unique
+  ipAddress        String?
+  locationId       String?
+  subLocationId    String?
+  status           AssetStatus @default(AVAILABLE)
+  remarks          String?
+  qrCode           String?
+  isDeleted        Boolean     @default(false)
+  deletedAt        DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  location         Location?    @relation(fields: [locationId], references: [id])
+  subLocation      SubLocation? @relation(fields: [subLocationId], references: [id])
+  assignments      AssetAssignment[]
+  assetHistories   AssetHistory[]
+  warrantyTracking WarrantyTracking?
+
+  @@index([serialNumber])
+  @@index([status])
+  @@map("other_components")
+}
+
+// ─────────────────────────────────────────────
+// ASSET ASSIGNMENTS (Current State)
+// ─────────────────────────────────────────────
+
+model AssetAssignment {
+  id               String           @id @default(uuid())
+  employeeId       String
+  assetType        String           // 'COMPUTER','PRINTER','NETWORK','UPS','CCTV','OTHER'
+  computerId       String?
+  printerId        String?
+  networkDeviceId  String?
+  upsDeviceId      String?
+  cctvDeviceId     String?
+  otherComponentId String?
+  issueDate        DateTime         @default(now())
+  returnDate       DateTime?
+  accessories      String?
+  locationId       String?
+  subLocationId    String?
+  remarks          String?
+  status           AssignmentStatus @default(ISSUED)
+  transferredFromId String?        // previous assignment ID on transfer
+
+  employee         Employee     @relation(fields: [employeeId], references: [id])
+  location         Location?    @relation(fields: [locationId], references: [id])
+  subLocation      SubLocation? @relation(fields: [subLocationId], references: [id])
+  computer         Computer?    @relation(fields: [computerId], references: [id])
+  printer          Printer?     @relation(fields: [printerId], references: [id])
+  networkDevice    NetworkDevice? @relation(fields: [networkDeviceId], references: [id])
+  upsDevice        UpsDevice?   @relation(fields: [upsDeviceId], references: [id])
+  cctvDevice       CctvDevice?  @relation(fields: [cctvDeviceId], references: [id])
+  otherComponent   OtherComponent? @relation(fields: [otherComponentId], references: [id])
+
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@index([employeeId])
+  @@index([status])
+  @@index([assetType])
+  @@map("asset_assignments")
+}
+
+// ─────────────────────────────────────────────
+// ASSET HISTORY (Never deleted — full lifecycle)
+// ─────────────────────────────────────────────
+
+model AssetHistory {
+  id               String    @id @default(uuid())
+  assetType        String
+  computerId       String?
+  printerId        String?
+  networkDeviceId  String?
+  upsDeviceId      String?
+  cctvDeviceId     String?
+  otherComponentId String?
+  employeeId       String?
+  action           String    // ISSUED, RETURNED, TRANSFERRED, CREATED, UPDATED, DELETED
+  actionDate       DateTime  @default(now())
+  fromLocation     String?
+  toLocation       String?
+  fromEmployee     String?
+  toEmployee       String?
+  remarks          String?
+  performedBy      String    // username
+
+  employee         Employee?      @relation(fields: [employeeId], references: [id])
+  computer         Computer?      @relation(fields: [computerId], references: [id])
+  printer          Printer?       @relation(fields: [printerId], references: [id])
+  networkDevice    NetworkDevice? @relation(fields: [networkDeviceId], references: [id])
+  upsDevice        UpsDevice?     @relation(fields: [upsDeviceId], references: [id])
+  cctvDevice       CctvDevice?    @relation(fields: [cctvDeviceId], references: [id])
+  otherComponent   OtherComponent? @relation(fields: [otherComponentId], references: [id])
+
+  createdAt        DateTime @default(now())
+
+  @@index([assetType])
+  @@index([employeeId])
+  @@index([actionDate])
+  @@map("asset_history")
+}
+
+// ─────────────────────────────────────────────
+// WARRANTY TRACKING
+// ─────────────────────────────────────────────
+
+model WarrantyTracking {
+  id               String    @id @default(uuid())
+  assetType        String
+  computerId       String?   @unique
+  printerId        String?   @unique
+  networkDeviceId  String?   @unique
+  upsDeviceId      String?   @unique
+  cctvDeviceId     String?   @unique
+  otherComponentId String?   @unique
+  warrantyStart    DateTime?
+  warrantyEnd      DateTime?
+  amcStart         DateTime?
+  amcEnd           DateTime?
+  vendorName       String?
+  alertSent        Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  computer         Computer?       @relation(fields: [computerId], references: [id])
+  printer          Printer?        @relation(fields: [printerId], references: [id])
+  networkDevice    NetworkDevice?  @relation(fields: [networkDeviceId], references: [id])
+  upsDevice        UpsDevice?      @relation(fields: [upsDeviceId], references: [id])
+  cctvDevice       CctvDevice?     @relation(fields: [cctvDeviceId], references: [id])
+  otherComponent   OtherComponent? @relation(fields: [otherComponentId], references: [id])
+
+  @@map("warranty_tracking")
+}
+
+// ─────────────────────────────────────────────
+// STOCK REGISTER
+// ─────────────────────────────────────────────
+
+model StockEntry {
+  id           String   @id @default(uuid())
+  description  String
+  vendorId     String?
+  vendorName   String?  // denormalized for history
+  quantity     Int
+  rate         Decimal  @db.Decimal(12, 2)
+  amount       Decimal  @db.Decimal(12, 2)
+  totalAmount  Decimal  @db.Decimal(12, 2)
+  billNumber   String?
+  billDate     DateTime?
+  remarks      String?
+  isDeleted    Boolean  @default(false)
+  deletedAt    DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  vendor       Vendor?  @relation(fields: [vendorId], references: [id])
+
+  @@index([billDate])
+  @@index([vendorId])
+  @@map("stock_entries")
+}
+
+// ─────────────────────────────────────────────
+// SUNDRY PURCHASES
+// ─────────────────────────────────────────────
+
+model SundryPurchase {
+  id           String   @id @default(uuid())
+  description  String
+  vendorId     String?
+  vendorName   String?
+  quantity     Int
+  rate         Decimal  @db.Decimal(12, 2)
+  amount       Decimal  @db.Decimal(12, 2)
+  totalAmount  Decimal  @db.Decimal(12, 2)
+  billNumber   String?
+  billDate     DateTime?
+  category     String?  // Stationery, Cleaning, etc.
+  remarks      String?
+  isDeleted    Boolean  @default(false)
+  deletedAt    DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  vendor       Vendor?  @relation(fields: [vendorId], references: [id])
+
+  @@index([billDate])
+  @@map("sundry_purchases")
+}
+
+// ─────────────────────────────────────────────
+// AUDIT LOGS
+// ─────────────────────────────────────────────
+
+model AuditLog {
+  id           String      @id @default(uuid())
+  userId       String?
+  username     String
+  action       AuditAction
+  module       String      // EMPLOYEE, COMPUTER, PRINTER, etc.
+  recordId     String?
+  oldValues    Json?
+  newValues    Json?
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime    @default(now())
+
+  user         User?       @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([action])
+  @@index([module])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
