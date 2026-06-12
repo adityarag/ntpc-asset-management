@@ -12,8 +12,7 @@ export interface IssueRecord {
   upsDevice?: { serialNumber: string; assetNumber?: string; make?: string };
   cctvDevice?: { serialNumber: string; assetNumber?: string; make?: string };
   otherComponent?: { serialNumber: string; assetNumber?: string; itemName?: string };
-  location?: { name: string };
-}
+  }
 export const issueApi = createApi({ reducerPath: 'issueApi', baseQuery: bq, tagTypes: ['Issue'],
   endpoints: (b) => ({
     getIssues: b.query<{ success: boolean; data: IssueRecord[]; meta: { total: number } }, Record<string, unknown>>({ query: (p) => ({ url: '/', params: p }), providesTags: ['Issue'] }),

@@ -1,6 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { authApi } from '../api/authApi';
-import { locationApi } from '../api/locationApi';
 import { employeeApi } from '../api/employeeApi';
 import { computerApi } from '../api/computerApi';
 import { printerApi } from '../api/printerApi';
@@ -20,7 +19,6 @@ export const store = configureStore({
   reducer: {
     auth: authReducer,
     [authApi.reducerPath]: authApi.reducer,
-    [locationApi.reducerPath]: locationApi.reducer,
     [employeeApi.reducerPath]: employeeApi.reducer,
     [computerApi.reducerPath]: computerApi.reducer,
     [printerApi.reducerPath]: printerApi.reducer,
@@ -38,7 +36,6 @@ export const store = configureStore({
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().concat(
       authApi.middleware,
-      locationApi.middleware,
       employeeApi.middleware,
       computerApi.middleware,
       printerApi.middleware,

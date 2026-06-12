@@ -4,7 +4,6 @@ import { useSnackbar } from 'notistack';
 import { useGetEmployeesQuery } from '../../../api/employeeApi';
 import { useGetUpsDevicesQuery } from '../../../api/upsApi';
 import { useGetIssuesQuery, useIssueAssetMutation, useReturnAssetMutation } from '../../../api/issueApi';
-import { useGetLocationsQuery } from '../../../api/locationApi';
 
 export default function UpsIssuePage() {
   const [tab, setTab] = useState(0);
@@ -15,16 +14,13 @@ export default function UpsIssuePage() {
   const { data: empData } = useGetEmployeesQuery({ limit: 500 });
   const { data: devData, refetch: refetchD } = useGetUpsDevicesQuery({ status: 'AVAILABLE', limit: 500 });
   const { data: issueData, refetch: refetchI } = useGetIssuesQuery({ assetType: 'UPS', status: 'ISSUED', limit: 50 });
-  const { data: locData } = useGetLocationsQuery();
-  const [issueAsset] = useIssueAssetMutation();
+    const [issueAsset] = useIssueAssetMutation();
   const [returnAsset] = useReturnAssetMutation();
 
   const employees = empData?.data || [];
   const devices = devData?.data || [];
   const issues = issueData?.data || [];
-  const locations = locData?.data || [];
-  const selectedLoc = locations.find((l) => l.id === form['locationId']);
-
+    
   const handleIssue = async () => {
     if (!form['employeeId'] || !form['assetId']) {
       enqueueSnackbar('Employee and UPS are required', { variant: 'warning' });
@@ -36,8 +32,8 @@ export default function UpsIssuePage() {
         assetType: 'UPS',
         assetId: form['assetId'],
         issueDate: form['issueDate'],
-        locationId: form['locationId'],
-        subLocationId: form['subLocationId'],
+        location: form['location'],
+        subLocation: form['subLocation'],
         remarks: form['remarks'],
       }).unwrap();
       enqueueSnackbar('UPS issued successfully!', { variant: 'success' });
@@ -100,15 +96,12 @@ export default function UpsIssuePage() {
               </>
             ))}
             <Typography variant="body2" sx={{ fontWeight: 600, textAlign: 'right', pr: 1 }}>LOCATION :</Typography>
-            <TextField select fullWidth size="small" value={form['locationId'] || ''} onChange={(e) => setForm((p) => ({ ...p, locationId: e.target.value, subLocationId: '' }))} SelectProps={{ native: true }}>
+            <TextField select fullWidth size="small" value={form['location'] || ''} onChange={(e) => setForm((p) => ({ ...p, location: e.target.value }))} SelectProps={{ native: true }}>
               <option value="">-- Choose Location --</option>
-              {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+              {[{value:'PLANT_AREA',label:'Plant Area'},{value:'ADMIN_BUILDING',label:'Admin Building'},{value:'SERVICE_BUILDING',label:'Service Building'},{value:'TOWNSHIP',label:'Township'}].map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
             </TextField>
             <Typography variant="body2" sx={{ fontWeight: 600, textAlign: 'right', pr: 1 }}>SUB-LOCATION :</Typography>
-            <TextField select fullWidth size="small" value={form['subLocationId'] || ''} onChange={(e) => setForm((p) => ({ ...p, subLocationId: e.target.value }))} SelectProps={{ native: true }}>
-              <option value="">-- Choose Sub-Location --</option>
-              {(selectedLoc?.subLocations || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </TextField>
+            <TextField fullWidth size="small" placeholder="Enter Sub-Location" value={form["subLocation"] || ""} onChange={(e) => setForm((p) => ({ ...p, subLocation: e.target.value }))} />
           </Box>
           <Box sx={{ mt: 2.5, ml: '180px' }}>
             <Button variant="contained" color="secondary" onClick={handleIssue} sx={{ px: 4 }}>ISSUE ASSET</Button>

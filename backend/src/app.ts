@@ -15,7 +15,7 @@ import { logger } from './utils/logger';
 
 // Routes
 import authRoutes from './routes/auth.routes';
-import locationRoutes from './routes/location.routes';
+import settingsRoutes from './routes/settings.routes';
 import employeeRoutes from './routes/employee.routes';
 import computerRoutes from './routes/computer.routes';
 import printerRoutes from './routes/printer.routes';
@@ -87,7 +87,7 @@ app.get('/api/health', (_req, res) => {
 
 // ─── API Routes ───────────────────────────────
 app.use('/api/auth', authRoutes);
-app.use('/api/locations', locationRoutes);
+app.use('/api/settings', settingsRoutes);
 app.use('/api/employees', employeeRoutes);
 app.use('/api/computers', computerRoutes);
 app.use('/api/printers', printerRoutes);

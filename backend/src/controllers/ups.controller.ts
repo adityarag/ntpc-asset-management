@@ -19,8 +19,8 @@ const upsSchema = z.object({
   installationDate: z.string().optional().nullable(),
   assetNumber: z.string().optional().nullable(),
   ipAddress: z.string().optional(),
-  locationId: z.string().optional().nullable(),
-  subLocationId: z.string().optional().nullable(),
+  location: z.enum(['PLANT_AREA', 'ADMIN_BUILDING', 'SERVICE_BUILDING', 'TOWNSHIP']).default('PLANT_AREA'),
+  subLocation: z.string().max(100).optional().nullable(),
   status: z.enum(['AVAILABLE', 'ISSUED', 'DISPOSED', 'UNDER_REPAIR', 'RETURNED']).default('AVAILABLE'),
   remarks: z.string().optional(),
 });
@@ -28,18 +28,18 @@ const upsSchema = z.object({
 const toDate = (val?: string | null) => (val ? new Date(val) : null);
 
 export const getUpsDevices = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { search, status, locationId, page = '1', limit = '50' } = req.query as Record<string, string>;
+  const { search, status, location, page = '1', limit = '50' } = req.query as Record<string, string>;
   const skip = (parseInt(page) - 1) * parseInt(limit);
-  const where = { isDeleted: false, ...(status && { status: status as never }), ...(locationId && { locationId }), ...(search && { OR: [{ serialNumber: { contains: search, mode: 'insensitive' as const } }, { make: { contains: search, mode: 'insensitive' as const } }, { modelNumber: { contains: search, mode: 'insensitive' as const } }] }) };
+  const where = { isDeleted: false, ...(status && { status: status as never }), ...(location && { location: location as any }), ...(search && { OR: [{ serialNumber: { contains: search, mode: 'insensitive' as const } }, { make: { contains: search, mode: 'insensitive' as const } }, { modelNumber: { contains: search, mode: 'insensitive' as const } }] }) };
   const [data, total] = await Promise.all([
-    prisma.upsDevice.findMany({ where, include: { location: { select: { name: true } }, subLocation: { select: { name: true } } }, orderBy: { createdAt: 'desc' }, skip, take: parseInt(limit) }),
+    prisma.upsDevice.findMany({ where,  orderBy: { createdAt: 'desc' }, skip, take: parseInt(limit) }),
     prisma.upsDevice.count({ where }),
   ]);
   res.json({ success: true, data, meta: { total, page: parseInt(page), limit: parseInt(limit) } });
 };
 
 export const getUpsDeviceById = async (req: AuthRequest, res: Response): Promise<void> => {
-  const device = await prisma.upsDevice.findFirst({ where: { id: req.params.id, isDeleted: false }, include: { location: true, subLocation: true } });
+  const device = await prisma.upsDevice.findFirst({ where: { id: req.params.id, isDeleted: false },  });
   if (!device) throw new AppError('UPS device not found', 404);
   res.json({ success: true, data: device });
 };
@@ -82,11 +82,11 @@ export const importUpsDevices = async (req: AuthRequest, res: Response): Promise
 };
 
 export const exportUpsDevices = async (req: AuthRequest, res: Response): Promise<void> => {
-  const devices = await prisma.upsDevice.findMany({ where: { isDeleted: false }, include: { location: true, subLocation: true }, orderBy: { createdAt: 'desc' } });
+  const devices = await prisma.upsDevice.findMany({ where: { isDeleted: false },  orderBy: { createdAt: 'desc' } });
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('UPS Devices');
   sheet.columns = [{ header: 'S.No', key: 'sno', width: 8 }, { header: 'UPS Rating', key: 'upsRating', width: 15 }, { header: 'Make', key: 'make', width: 20 }, { header: 'Model Number', key: 'modelNumber', width: 20 }, { header: 'Serial Number', key: 'serialNumber', width: 25 }, { header: 'Asset Number', key: 'assetNumber', width: 20 }, { header: 'Status', key: 'status', width: 15 }, { header: 'Location', key: 'location', width: 20 }, { header: 'Remarks', key: 'remarks', width: 30 }];
-  devices.forEach((d, i) => sheet.addRow({ sno: i + 1, upsRating: d.upsRating, make: d.make, modelNumber: d.modelNumber, serialNumber: d.serialNumber, assetNumber: d.assetNumber, status: d.status, location: d.location?.name, remarks: d.remarks }));
+  devices.forEach((d, i) => sheet.addRow({ sno: i + 1, upsRating: d.upsRating, make: d.make, modelNumber: d.modelNumber, serialNumber: d.serialNumber, assetNumber: d.assetNumber, status: d.status, location: d.location, remarks: d.remarks }));
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   res.setHeader('Content-Disposition', 'attachment; filename=ups_devices.xlsx');
   await workbook.xlsx.write(res);

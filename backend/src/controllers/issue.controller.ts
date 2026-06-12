@@ -11,8 +11,8 @@ const issueSchema = z.object({
   assetId: z.string().min(1, 'Asset is required'),
   issueDate: z.string().optional(),
   accessories: z.string().optional(),
-  locationId: z.string().optional(),
-  subLocationId: z.string().optional(),
+  location: z.enum(['PLANT_AREA', 'ADMIN_BUILDING', 'SERVICE_BUILDING', 'TOWNSHIP']).default('PLANT_AREA'),
+  subLocation: z.string().max(100).optional().nullable(),
   remarks: z.string().optional(),
 });
 
@@ -57,7 +57,7 @@ const getAssignmentField = (assetType: AssetType) => {
 
 export const issueAsset = async (req: AuthRequest, res: Response): Promise<void> => {
   const body = issueSchema.parse(req.body);
-  const { employeeId, assetType, assetId, issueDate, accessories, locationId, subLocationId, remarks } = body;
+  const { employeeId, assetType, assetId, issueDate, accessories, location, subLocation, remarks } = body;
 
   // Check asset exists and is available
   const asset = await (getAssetModel(assetType) as typeof prisma.computer).findFirst({
@@ -78,8 +78,8 @@ export const issueAsset = async (req: AuthRequest, res: Response): Promise<void>
       [getAssignmentField(assetType)]: assetId,
       issueDate: issueDate ? new Date(issueDate) : new Date(),
       accessories,
-      locationId,
-      subLocationId,
+      location,
+      subLocation,
       remarks,
       status: 'ISSUED',
     },
@@ -100,7 +100,7 @@ export const issueAsset = async (req: AuthRequest, res: Response): Promise<void>
       action: 'ISSUED',
       actionDate: issueDate ? new Date(issueDate) : new Date(),
       toEmployee: employee.name,
-      toLocation: locationId,
+      toLocation: location,
       remarks,
       performedBy: req.user!.username,
     },
@@ -184,8 +184,8 @@ export const transferAsset = async (req: AuthRequest, res: Response): Promise<vo
       [getAssignmentField(assetType)]: assetId,
       issueDate: transferDate ? new Date(transferDate) : new Date(),
       accessories: assignment.accessories,
-      locationId: assignment.locationId,
-      subLocationId: assignment.subLocationId,
+      location: assignment.location,
+      subLocation: assignment.subLocation,
       remarks,
       status: 'ISSUED',
       transferredFromId: assignmentId,
@@ -228,8 +228,6 @@ export const getIssues = async (req: AuthRequest, res: Response): Promise<void> 
       where,
       include: {
         employee: { select: { name: true, employeeId: true, designation: true } },
-        location: { select: { name: true } },
-        subLocation: { select: { name: true } },
         computer: { select: { serialNumber: true, cpuMake: true, modelNumber: true, assetNumber: true } },
         printer: { select: { serialNumber: true, make: true, modelNumber: true, assetNumber: true } },
         networkDevice: { select: { serialNumber: true, companyMake: true, modelNumber: true, assetNumber: true } },

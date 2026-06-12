@@ -5,7 +5,6 @@ import Layout from './components/layout/Layout';
 import LoginPage from './pages/Login/LoginPage';
 import HomePage from './pages/Home/HomePage';
 import MasterPage from './pages/Master/MasterPage';
-import LocationMasterPage from './pages/Master/LocationMaster/LocationMasterPage';
 import EmployeeMasterPage from './pages/Master/EmployeeMaster/EmployeeMasterPage';
 import ComputerMasterPage from './pages/Master/ComputerMaster/ComputerMasterPage';
 import PrinterMasterPage from './pages/Master/PrinterMaster/PrinterMasterPage';
@@ -46,7 +45,6 @@ export default function App() {
       >
         <Route index element={<HomePage />} />
         <Route path="master" element={<MasterPage />} />
-        <Route path="master/locations" element={<LocationMasterPage />} />
         <Route path="master/employees" element={<EmployeeMasterPage />} />
         <Route path="master/computers" element={<ComputerMasterPage />} />
         <Route path="master/printers" element={<PrinterMasterPage />} />

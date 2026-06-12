@@ -14,18 +14,18 @@ const employeeSchema = z.object({
   contactNumber: z.string().optional(),
   emailId: z.string().email().optional().or(z.literal('')),
   raxNumber: z.string().optional(),
-  locationId: z.string().optional(),
-  subLocationId: z.string().optional(),
+  location: z.enum(['PLANT_AREA', 'ADMIN_BUILDING', 'SERVICE_BUILDING', 'TOWNSHIP']).default('PLANT_AREA'),
+  subLocation: z.string().max(100).optional().nullable(),
   remarks: z.string().optional(),
 });
 
 export const getEmployees = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { search, locationId, page = '1', limit = '50' } = req.query as Record<string, string>;
+  const { search, location, page = '1', limit = '50' } = req.query as Record<string, string>;
   const skip = (parseInt(page) - 1) * parseInt(limit);
 
   const where = {
     isDeleted: false,
-    ...(locationId && { locationId }),
+    ...(location && { location: location as any }),
     ...(search && {
       OR: [
         { name: { contains: search, mode: 'insensitive' as const } },
@@ -38,10 +38,6 @@ export const getEmployees = async (req: AuthRequest, res: Response): Promise<voi
   const [data, total] = await Promise.all([
     prisma.employee.findMany({
       where,
-      include: {
-        location: { select: { name: true } },
-        subLocation: { select: { name: true } },
-      },
       orderBy: { name: 'asc' },
       skip,
       take: parseInt(limit),
@@ -56,8 +52,6 @@ export const getEmployeeById = async (req: AuthRequest, res: Response): Promise<
   const employee = await prisma.employee.findFirst({
     where: { id: req.params.id, isDeleted: false },
     include: {
-      location: true,
-      subLocation: true,
       assignments: {
         where: { status: 'ISSUED' },
         include: { computer: true, printer: true, networkDevice: true, upsDevice: true, cctvDevice: true, otherComponent: true },
@@ -135,7 +129,7 @@ export const importEmployees = async (req: AuthRequest, res: Response): Promise<
 export const exportEmployees = async (req: AuthRequest, res: Response): Promise<void> => {
   const employees = await prisma.employee.findMany({
     where: { isDeleted: false },
-    include: { location: true, subLocation: true },
+    
     orderBy: { name: 'asc' },
   });
 
@@ -162,8 +156,8 @@ export const exportEmployees = async (req: AuthRequest, res: Response): Promise<
       contactNumber: emp.contactNumber,
       emailId: emp.emailId,
       raxNumber: emp.raxNumber,
-      location: emp.location?.name,
-      subLocation: emp.subLocation?.name,
+      location: emp.location,
+      subLocation: emp.subLocation,
       remarks: emp.remarks,
     });
   });

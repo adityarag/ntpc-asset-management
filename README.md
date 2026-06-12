@@ -25,7 +25,7 @@ An enterprise-grade, locally-hosted Full-Stack Web Application designed specific
 
 **Backend:**
 *   **Runtime:** Node.js with Express.js
-*   **Database:** PostgreSQL 16
+*   **Database:** MySQL
 *   **ORM:** Prisma Client
 *   **Authentication:** JWT (JSON Web Tokens) & bcryptjs
 *   **Security:** Helmet, Express-Rate-Limit, CORS
@@ -38,13 +38,12 @@ An enterprise-grade, locally-hosted Full-Stack Web Application designed specific
 ### 1. Prerequisites
 Ensure you have the following installed on your machine:
 *   [Node.js](https://nodejs.org/) (v18 or higher)
-*   [PostgreSQL](https://www.postgresql.org/download/) (v14 or higher)
+*   [MySQL](https://dev.mysql.com/downloads/installer/)
 
 ### 2. Database Setup
-1. Open **pgAdmin 4** (installed alongside PostgreSQL).
-2. Login with your master database password.
-3. Right-click on **Databases** -> **Create** -> **Database...**
-4. Name the database `ntpc_assets` and save.
+1. Open **MySQL Workbench** (or use command line).
+2. Login with your root database password.
+3. Create a new database/schema named `ntpc_assets`.
 
 ### 3. Clone & Configure
 Clone this repository to your local machine:
@@ -56,7 +55,7 @@ cd ntpc-asset-management
 **Backend Configuration:**
 Navigate to the `backend` folder, duplicate the `.env.example` (or create a `.env` file), and configure your database URL:
 ```env
-DATABASE_URL="postgresql://postgres:YOUR_DB_PASSWORD@localhost:5432/ntpc_assets"
+DATABASE_URL="mysql://root:Qwerty@123@localhost:3306/ntpc_assets"
 JWT_SECRET="your_secure_random_string"
 JWT_EXPIRES_IN="8h"
 PORT=5000

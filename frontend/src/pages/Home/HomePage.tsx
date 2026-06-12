@@ -3,10 +3,10 @@ import { Box, Typography, Paper } from '@mui/material';
 import Slider from 'react-slick';
 
 const slides = [
-  { title: 'NTPC IT Asset Management System', subtitle: 'Manage · Track · Report', bg: 'linear-gradient(135deg, #0D47A1 0%, #1565C0 60%, #0277BD 100%)' },
-  { title: 'Complete Asset Lifecycle Tracking', subtitle: 'From Purchase to Disposal', bg: 'linear-gradient(135deg, #1B5E20 0%, #2E7D32 60%, #388E3C 100%)' },
-  { title: 'Issue · Return · Transfer Assets', subtitle: 'Real-time Assignment Management', bg: 'linear-gradient(135deg, #4A148C 0%, #6A1B9A 60%, #7B1FA2 100%)' },
-  { title: 'Generate Reports & Analytics', subtitle: 'Excel & PDF Export', bg: 'linear-gradient(135deg, #BF360C 0%, #D84315 60%, #E64A19 100%)' },
+  { title: 'NTPC IT Asset Management System', subtitle: 'Manage · Track · Report', bg: 'linear-gradient(135deg, #003087 0%, #0056B3 60%, #1976D2 100%)' },
+  { title: 'Complete Asset Lifecycle Tracking', subtitle: 'From Purchase to Disposal', bg: 'linear-gradient(135deg, #003087 0%, #1976D2 60%, #2196F3 100%)' },
+  { title: 'Issue · Return · Transfer Assets', subtitle: 'Real-time Assignment Management', bg: 'linear-gradient(135deg, #0D1B4B 0%, #003087 60%, #0056B3 100%)' },
+  { title: 'Generate Reports & Analytics', subtitle: 'Excel & PDF Export', bg: 'linear-gradient(135deg, #1A3A6B 0%, #0056B3 60%, #2196F3 100%)' },
 ];
 
 const sliderSettings = {
@@ -86,12 +86,12 @@ export default function HomePage() {
         }}
       >
         {[
-          { label: 'Master', path: '/master', color: '#1565C0', desc: 'Add assets & employees' },
-          { label: 'Issue Reg', path: '/issue-reg', color: '#2E7D32', desc: 'Issue / Return / Transfer' },
-          { label: 'Stock Reg', path: '/stock-reg', color: '#4527A0', desc: 'Stock purchase records' },
-          { label: 'Sundry Pur', path: '/sundry-pur', color: '#BF360C', desc: 'Sundry purchases' },
-          { label: 'Report', path: '/report', color: '#00695C', desc: 'Generate reports' },
-          { label: 'Asset Report', path: '/asset-report', color: '#F57F17', desc: 'Live asset summary' },
+          { label: 'Master', path: '/master', desc: 'Add assets & employees' },
+          { label: 'Issue Reg', path: '/issue-reg', desc: 'Issue / Return / Transfer' },
+          { label: 'Stock Reg', path: '/stock-reg', desc: 'Stock purchase records' },
+          { label: 'Sundry Pur', path: '/sundry-pur', desc: 'Sundry purchases' },
+          { label: 'Report', path: '/report', desc: 'Generate reports' },
+          { label: 'Asset Report', path: '/asset-report', desc: 'Live asset summary' },
         ].map((item) => (
           <Paper
             key={item.path}
@@ -100,16 +100,17 @@ export default function HomePage() {
             sx={{
               p: 2.5,
               cursor: 'pointer',
-              borderTop: `4px solid ${item.color}`,
-              '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 4px 16px rgba(0,0,0,0.15)' },
+              borderTop: '4px solid #003087',
+              backgroundColor: '#FFFFFF',
+              '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 4px 16px rgba(0,48,135,0.15)' },
               transition: 'all 0.2s',
               textAlign: 'center',
             }}
           >
-            <Typography variant="h6" sx={{ fontWeight: 700, color: item.color, mb: 0.5 }}>
+            <Typography variant="h6" sx={{ fontWeight: 700, color: '#0056B3', mb: 0.5 }}>
               {item.label}
             </Typography>
-            <Typography variant="caption" sx={{ color: '#757575' }}>
+            <Typography variant="caption" sx={{ color: '#546E7A' }}>
               {item.desc}
             </Typography>
           </Paper>

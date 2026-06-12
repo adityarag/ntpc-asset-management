@@ -55,12 +55,12 @@ export default function Layout() {
             sx={{
               width: 48,
               height: 48,
-              backgroundColor: '#1565C0',
+              backgroundColor: '#003087',
               borderRadius: 1,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              border: '2px solid #0D47A1',
+              border: '2px solid #0056B3',
             }}
           >
             <Typography
@@ -80,7 +80,7 @@ export default function Layout() {
             variant="h5"
             sx={{
               fontWeight: 700,
-              color: '#1565C0',
+              color: '#003087',
               letterSpacing: 0.5,
               fontFamily: 'serif',
             }}
@@ -96,8 +96,8 @@ export default function Layout() {
         )}
       </Box>
 
-      {/* ─── Black Navigation Bar (matches screenshots) ─── */}
-      <AppBar position="static" elevation={0} sx={{ backgroundColor: '#000000' }}>
+      {/* ─── Blue Navigation Bar ─── */}
+      <AppBar position="static" elevation={0} sx={{ backgroundColor: '#003087' }}>
         <Toolbar variant="dense" sx={{ minHeight: 40, gap: 0.5, px: 2 }}>
           {NAV_ITEMS.map((item) => {
             const isActive = location.pathname === item.path ||
@@ -115,11 +115,11 @@ export default function Layout() {
                   py: 0.5,
                   minWidth: 'auto',
                   borderRadius: 0,
-                  backgroundColor: isActive ? '#1565C0' : 'transparent',
-                  borderBottom: isActive ? '2px solid #42A5F5' : '2px solid transparent',
+                  backgroundColor: isActive ? '#0056B3' : 'transparent',
+                  borderBottom: isActive ? '2px solid #90CAF9' : '2px solid transparent',
                   '&:hover': {
-                    backgroundColor: '#1565C0',
-                    borderBottom: '2px solid #42A5F5',
+                    backgroundColor: '#0056B3',
+                    borderBottom: '2px solid #90CAF9',
                   },
                   transition: 'all 0.2s',
                 }}
@@ -138,7 +138,7 @@ export default function Layout() {
               fontWeight: 600,
               px: 1.5,
               borderRadius: 0,
-              '&:hover': { backgroundColor: '#C62828' },
+              '&:hover': { backgroundColor: '#1976D2' },
             }}
           >
             LOGOUT

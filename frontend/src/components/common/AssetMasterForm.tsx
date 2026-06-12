@@ -7,7 +7,13 @@ import {
 } from '@mui/material';
 import { Edit, Delete, Search, FileUpload, FileDownload } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
-import { useGetLocationsQuery } from '../../api/locationApi';
+
+const LOCATION_OPTIONS = [
+  { value: 'PLANT_AREA', label: 'Plant Area' },
+  { value: 'ADMIN_BUILDING', label: 'Admin Building' },
+  { value: 'SERVICE_BUILDING', label: 'Service Building' },
+  { value: 'TOWNSHIP', label: 'Township' },
+];
 
 export interface FieldDef {
   key: string;
@@ -46,23 +52,10 @@ export default function AssetMasterForm({
   const [editId, setEditId] = useState<string | null>(null);
   const [searchQ, setSearchQ] = useState('');
   const [deleteDialog, setDeleteDialog] = useState<{ id: string; name: string } | null>(null);
-  const [subLocations, setSubLocations] = useState<{ id: string; name: string }[]>([]);
   const { enqueueSnackbar } = useSnackbar();
-  const { data: locData } = useGetLocationsQuery();
-  const locations = locData?.data || [];
-
-  useEffect(() => {
-    if (formValues['locationId']) {
-      const loc = locations.find((l: { id: string; name: string; subLocations?: { id: string; name: string }[] }) => l.id === formValues['locationId']);
-      setSubLocations(loc?.subLocations || []);
-    } else {
-      setSubLocations([]);
-    }
-  }, [formValues['locationId'], locations]);
 
   const handleChange = (key: string, value: unknown) => {
     setFormValues((prev) => ({ ...prev, [key]: value }));
-    if (key === 'locationId') setFormValues((prev) => ({ ...prev, subLocationId: '' }));
   };
 
   const handleSubmit = async () => {
@@ -96,8 +89,8 @@ export default function AssetMasterForm({
       if (f.type === 'date' && v) vals[f.key] = new Date(v as string).toISOString().split('T')[0];
       else vals[f.key] = v || '';
     });
-    vals['locationId'] = row['locationId'] || '';
-    vals['subLocationId'] = row['subLocationId'] || '';
+    vals['location'] = row['location'] || '';
+    vals['subLocation'] = row['subLocation'] || '';
     setFormValues(vals);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -114,7 +107,7 @@ export default function AssetMasterForm({
     }
   };
 
-  const hasLocationField = fields.some((f) => f.key === 'locationId');
+  const hasLocationField = fields.some((f) => f.key === 'location');
   const totalPages = Math.ceil(total / 50);
 
   return (
@@ -176,15 +169,12 @@ export default function AssetMasterForm({
           {hasLocationField && (
             <>
               <Typography variant="body2" sx={{ fontWeight: 600, color: '#424242', textAlign: 'right', pr: 1 }}>LOCATION :</Typography>
-              <TextField select fullWidth size="small" value={(formValues['locationId'] as string) || ''} onChange={(e) => handleChange('locationId', e.target.value)} SelectProps={{ native: true }}>
+              <TextField select fullWidth size="small" value={(formValues['location'] as string) || ''} onChange={(e) => handleChange('location', e.target.value)} SelectProps={{ native: true }}>
                 <option value="">-- Choose Location --</option>
-                {locations.map((l: { id: string; name: string }) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                {LOCATION_OPTIONS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
               </TextField>
               <Typography variant="body2" sx={{ fontWeight: 600, color: '#424242', textAlign: 'right', pr: 1 }}>SUB-LOCATION :</Typography>
-              <TextField select fullWidth size="small" value={(formValues['subLocationId'] as string) || ''} onChange={(e) => handleChange('subLocationId', e.target.value)} SelectProps={{ native: true }}>
-                <option value="">-- Choose Sub-Location --</option>
-                {subLocations.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </TextField>
+              <TextField fullWidth size="small" placeholder="Enter sub-location" value={(formValues['subLocation'] as string) || ''} onChange={(e) => handleChange('subLocation', e.target.value)} />
             </>
           )}
         </Box>

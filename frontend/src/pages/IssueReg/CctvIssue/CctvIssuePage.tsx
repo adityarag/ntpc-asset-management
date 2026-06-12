@@ -4,7 +4,6 @@ import { useSnackbar } from 'notistack';
 import { useGetEmployeesQuery } from '../../../api/employeeApi';
 import { useGetCctvDevicesQuery } from '../../../api/cctvApi';
 import { useGetIssuesQuery, useIssueAssetMutation, useReturnAssetMutation } from '../../../api/issueApi';
-import { useGetLocationsQuery } from '../../../api/locationApi';
 
 export default function CctvIssuePage() {
   const [tab, setTab] = useState(0); const [form, setForm] = useState<Record<string, string>>({}); const [returnForm, setReturnForm] = useState<Record<string, string>>({});
@@ -12,11 +11,8 @@ export default function CctvIssuePage() {
   const { data: empData } = useGetEmployeesQuery({ limit: 500 });
   const { data: devData, refetch: refetchD } = useGetCctvDevicesQuery({ status: 'AVAILABLE', limit: 500 });
   const { data: issueData, refetch: refetchI } = useGetIssuesQuery({ assetType: 'CCTV', status: 'ISSUED', limit: 50 });
-  const { data: locData } = useGetLocationsQuery();
-  const [issueAsset] = useIssueAssetMutation(); const [returnAsset] = useReturnAssetMutation();
-  const employees = empData?.data || []; const devices = devData?.data || []; const issues = issueData?.data || []; const locations = locData?.data || [];
-  const selectedLoc = locations.find((l) => l.id === form['locationId']);
-  return (
+    const [issueAsset] = useIssueAssetMutation(); const [returnAsset] = useReturnAssetMutation();
+  const employees = empData?.data || []; const devices = devData?.data || []; const issues = issueData?.data || [];     return (
     <Box>
       <Typography variant="h4" sx={{ mb: 2, fontWeight: 700 }}>CCTV Issue Page</Typography>
       <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 3, borderBottom: '1px solid #E0E0E0' }}>
@@ -31,13 +27,13 @@ export default function CctvIssuePage() {
           <Typography variant="body2" sx={{ fontWeight: 600, textAlign: 'right', pr: 1 }}>ISSUE DATE :</Typography>
           <TextField fullWidth size="small" type="date" value={form['issueDate'] || ''} onChange={(e) => setForm((p) => ({ ...p, issueDate: e.target.value }))} InputLabelProps={{ shrink: true }} />
           <Typography variant="body2" sx={{ fontWeight: 600, textAlign: 'right', pr: 1 }}>LOCATION :</Typography>
-          <TextField select fullWidth size="small" value={form['locationId'] || ''} onChange={(e) => setForm((p) => ({ ...p, locationId: e.target.value, subLocationId: '' }))} SelectProps={{ native: true }}><option value="">-- Choose Location --</option>{locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</TextField>
+          <TextField select fullWidth size="small" value={form['location'] || ''} onChange={(e) => setForm((p) => ({ ...p, location: e.target.value }))} SelectProps={{ native: true }}><option value="">-- Choose Location --</option>{[{value:'PLANT_AREA',label:'Plant Area'},{value:'ADMIN_BUILDING',label:'Admin Building'},{value:'SERVICE_BUILDING',label:'Service Building'},{value:'TOWNSHIP',label:'Township'}].map(l => <option key={l.value} value={l.value}>{l.label}</option>)}</TextField>
           <Typography variant="body2" sx={{ fontWeight: 600, textAlign: 'right', pr: 1 }}>SUB-LOCATION :</Typography>
-          <TextField select fullWidth size="small" value={form['subLocationId'] || ''} onChange={(e) => setForm((p) => ({ ...p, subLocationId: e.target.value }))} SelectProps={{ native: true }}><option value="">-- Choose Sub-Location --</option>{(selectedLoc?.subLocations || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</TextField>
+          <TextField fullWidth size="small" placeholder="Enter Sub-Location" value={form["subLocation"] || ""} onChange={(e) => setForm((p) => ({ ...p, subLocation: e.target.value }))} />
           <Typography variant="body2" sx={{ fontWeight: 600, textAlign: 'right', pr: 1 }}>REMARKS :</Typography>
           <TextField fullWidth size="small" value={form['remarks'] || ''} onChange={(e) => setForm((p) => ({ ...p, remarks: e.target.value }))} />
         </Box>
-        <Box sx={{ mt: 2.5, ml: '180px' }}><Button variant="contained" color="secondary" onClick={async () => { if (!form['employeeId'] || !form['assetId']) { enqueueSnackbar('Required fields missing', { variant: 'warning' }); return; } try { await issueAsset({ employeeId: form['employeeId'], assetType: 'CCTV', assetId: form['assetId'], issueDate: form['issueDate'], locationId: form['locationId'], subLocationId: form['subLocationId'], remarks: form['remarks'] }).unwrap(); enqueueSnackbar('CCTV issued!', { variant: 'success' }); setForm({}); refetchD(); refetchI(); } catch (err: unknown) { enqueueSnackbar((err as { data?: { message?: string } })?.data?.message || 'Failed', { variant: 'error' }); } }} sx={{ px: 4 }}>ISSUE ASSET</Button></Box>
+        <Box sx={{ mt: 2.5, ml: '180px' }}><Button variant="contained" color="secondary" onClick={async () => { if (!form['employeeId'] || !form['assetId']) { enqueueSnackbar('Required fields missing', { variant: 'warning' }); return; } try { await issueAsset({ employeeId: form['employeeId'], assetType: 'CCTV', assetId: form['assetId'], issueDate: form['issueDate'], location: form['location'], subLocation: form['subLocation'], remarks: form['remarks'] }).unwrap(); enqueueSnackbar('CCTV issued!', { variant: 'success' }); setForm({}); refetchD(); refetchI(); } catch (err: unknown) { enqueueSnackbar((err as { data?: { message?: string } })?.data?.message || 'Failed', { variant: 'error' }); } }} sx={{ px: 4 }}>ISSUE ASSET</Button></Box>
       </Paper>}
       {tab === 1 && <Paper elevation={2} sx={{ p: 3, maxWidth: 600 }}>
         <Box sx={{ display: 'grid', gridTemplateColumns: '180px 1fr', rowGap: 1.5, columnGap: 2, alignItems: 'center' }}>

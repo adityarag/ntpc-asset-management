@@ -8,7 +8,6 @@ import { useSnackbar } from 'notistack';
 import { useGetEmployeesQuery } from '../../../api/employeeApi';
 import { useGetComputersQuery } from '../../../api/computerApi';
 import { useGetIssuesQuery, useGetIssueHistoryQuery, useIssueAssetMutation, useReturnAssetMutation, useTransferAssetMutation } from '../../../api/issueApi';
-import { useGetLocationsQuery } from '../../../api/locationApi';
 
 export default function ComputerIssuePage() {
   const [tab, setTab] = useState(0);
@@ -21,8 +20,7 @@ export default function ComputerIssuePage() {
   const { data: empData } = useGetEmployeesQuery({ limit: 500 });
   const { data: compData, refetch: refetchComp } = useGetComputersQuery({ status: 'AVAILABLE', limit: 500 });
   const { data: issueData, refetch: refetchIssue } = useGetIssuesQuery({ assetType: 'COMPUTER', status: 'ISSUED', limit: 50 });
-  const { data: locData } = useGetLocationsQuery();
-  const { data: histData } = useGetIssueHistoryQuery(
+    const { data: histData } = useGetIssueHistoryQuery(
     { assetType: 'COMPUTER', assetId: historyDialog! },
     { skip: !historyDialog }
   );
@@ -34,15 +32,12 @@ export default function ComputerIssuePage() {
   const employees = empData?.data || [];
   const computers = compData?.data || [];
   const issues = issueData?.data || [];
-  const locations = locData?.data || [];
-
-  const selectedLoc = locations.find((l) => l.id === form['locationId']);
-  const subLocations = selectedLoc?.subLocations || [];
-
+  
+    
   const handleIssue = async () => {
     if (!form['employeeId'] || !form['assetId']) { enqueueSnackbar('Employee and Computer are required', { variant: 'warning' }); return; }
     try {
-      await issueAsset({ employeeId: form['employeeId'], assetType: 'COMPUTER', assetId: form['assetId'], issueDate: form['issueDate'], accessories: form['accessories'], locationId: form['locationId'], subLocationId: form['subLocationId'], remarks: form['remarks'] }).unwrap();
+      await issueAsset({ employeeId: form['employeeId'], assetType: 'COMPUTER', assetId: form['assetId'], issueDate: form['issueDate'], accessories: form['accessories'], location: form['location'], subLocation: form['subLocation'], remarks: form['remarks'] }).unwrap();
       enqueueSnackbar('Computer issued successfully!', { variant: 'success' });
       setForm({});
       refetchComp(); refetchIssue();
@@ -110,15 +105,12 @@ export default function ComputerIssuePage() {
               </>
             ))}
             <Typography variant="body2" sx={{ fontWeight: 600, textAlign: 'right', pr: 1 }}>LOCATION :</Typography>
-            <TextField select fullWidth size="small" value={form['locationId'] || ''} onChange={(e) => setForm((p) => ({ ...p, locationId: e.target.value, subLocationId: '' }))} SelectProps={{ native: true }}>
+            <TextField select fullWidth size="small" value={form['location'] || ''} onChange={(e) => setForm((p) => ({ ...p, location: e.target.value }))} SelectProps={{ native: true }}>
               <option value="">-- Choose Location --</option>
-              {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+              {[{value:'PLANT_AREA',label:'Plant Area'},{value:'ADMIN_BUILDING',label:'Admin Building'},{value:'SERVICE_BUILDING',label:'Service Building'},{value:'TOWNSHIP',label:'Township'}].map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
             </TextField>
             <Typography variant="body2" sx={{ fontWeight: 600, textAlign: 'right', pr: 1 }}>SUB-LOCATION :</Typography>
-            <TextField select fullWidth size="small" value={form['subLocationId'] || ''} onChange={(e) => setForm((p) => ({ ...p, subLocationId: e.target.value }))} SelectProps={{ native: true }}>
-              <option value="">-- Choose Sub-Location --</option>
-              {subLocations.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </TextField>
+            <TextField fullWidth size="small" placeholder="Enter Sub-Location" value={form['subLocation'] || ''} onChange={(e) => setForm((p) => ({ ...p, subLocation: e.target.value }))} />
           </Box>
           <Box sx={{ mt: 2.5, ml: '180px' }}>
             <Button variant="contained" color="secondary" onClick={handleIssue} sx={{ px: 4 }}>ISSUE ASSET</Button>

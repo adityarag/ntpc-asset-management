@@ -13,12 +13,12 @@ export const generateAssetReport = async (req: AuthRequest, res: Response): Prom
   };
 
   const [computers, printers, networkDevices, upsDevices, cctvDevices, otherComponents] = await Promise.all([
-    (!assetType || assetType === 'COMPUTER') ? prisma.computer.findMany({ where, include: { location: true, subLocation: true } }) : Promise.resolve([]),
-    (!assetType || assetType === 'PRINTER') ? prisma.printer.findMany({ where, include: { location: true, subLocation: true } }) : Promise.resolve([]),
-    (!assetType || assetType === 'NETWORK') ? prisma.networkDevice.findMany({ where, include: { location: true, subLocation: true } }) : Promise.resolve([]),
-    (!assetType || assetType === 'UPS') ? prisma.upsDevice.findMany({ where, include: { location: true, subLocation: true } }) : Promise.resolve([]),
-    (!assetType || assetType === 'CCTV') ? prisma.cctvDevice.findMany({ where, include: { location: true, subLocation: true } }) : Promise.resolve([]),
-    (!assetType || assetType === 'OTHER') ? prisma.otherComponent.findMany({ where, include: { location: true, subLocation: true } }) : Promise.resolve([]),
+    (!assetType || assetType === 'COMPUTER') ? prisma.computer.findMany({ where,  }) : Promise.resolve([]),
+    (!assetType || assetType === 'PRINTER') ? prisma.printer.findMany({ where,  }) : Promise.resolve([]),
+    (!assetType || assetType === 'NETWORK') ? prisma.networkDevice.findMany({ where,  }) : Promise.resolve([]),
+    (!assetType || assetType === 'UPS') ? prisma.upsDevice.findMany({ where,  }) : Promise.resolve([]),
+    (!assetType || assetType === 'CCTV') ? prisma.cctvDevice.findMany({ where,  }) : Promise.resolve([]),
+    (!assetType || assetType === 'OTHER') ? prisma.otherComponent.findMany({ where,  }) : Promise.resolve([]),
   ]);
 
   const workbook = new ExcelJS.Workbook();
@@ -47,14 +47,14 @@ export const generateAssetReport = async (req: AuthRequest, res: Response): Prom
       { header: 'S.No', key: 'sno', width: 8 }, { header: 'Type', key: 'type', width: 15 }, { header: 'CPU Make', key: 'cpuMake', width: 20 },
       { header: 'Model', key: 'model', width: 20 }, { header: 'Serial No.', key: 'serial', width: 25 }, { header: 'Asset No.', key: 'asset', width: 20 },
       { header: 'IP Address', key: 'ip', width: 18 }, { header: 'Status', key: 'status', width: 15 }, { header: 'Location', key: 'location', width: 20 },
-    ], computers.map((c, i) => ({ sno: i + 1, type: c.computerType, cpuMake: c.cpuMake, model: c.modelNumber, serial: c.serialNumber, asset: c.assetNumber, ip: c.ipAddress, status: c.status, location: c.location?.name })));
+    ], computers.map((c, i) => ({ sno: i + 1, type: c.computerType, cpuMake: c.cpuMake, model: c.modelNumber, serial: c.serialNumber, asset: c.assetNumber, ip: c.ipAddress, status: c.status, location: c.location })));
   }
   if (printers.length) {
     addSheetWithStyle('Printers', [
       { header: 'S.No', key: 'sno', width: 8 }, { header: 'Type', key: 'type', width: 15 }, { header: 'Make', key: 'make', width: 20 },
       { header: 'Model', key: 'model', width: 20 }, { header: 'Serial No.', key: 'serial', width: 25 }, { header: 'Asset No.', key: 'asset', width: 20 },
       { header: 'Status', key: 'status', width: 15 }, { header: 'Location', key: 'location', width: 20 },
-    ], printers.map((p, i) => ({ sno: i + 1, type: p.printerType, make: p.make, model: p.modelNumber, serial: p.serialNumber, asset: p.assetNumber, status: p.status, location: p.location?.name })));
+    ], printers.map((p, i) => ({ sno: i + 1, type: p.printerType, make: p.make, model: p.modelNumber, serial: p.serialNumber, asset: p.assetNumber, status: p.status, location: p.location })));
   }
   // Network, UPS, CCTV, Other sheets follow same pattern...
 
@@ -67,7 +67,6 @@ export const generateEmployeeReport = async (req: AuthRequest, res: Response): P
   const employees = await prisma.employee.findMany({
     where: { isDeleted: false },
     include: {
-      location: true,
       assignments: {
         where: { status: 'ISSUED' },
         include: { computer: true, printer: true, networkDevice: true, upsDevice: true, cctvDevice: true, otherComponent: true },
@@ -87,11 +86,11 @@ export const generateEmployeeReport = async (req: AuthRequest, res: Response): P
   let sno = 1;
   employees.forEach((emp) => {
     if (emp.assignments.length === 0) {
-      sheet.addRow({ sno: sno++, name: emp.name, empId: emp.employeeId, designation: emp.designation, location: emp.location?.name, assetType: 'No Assets', serial: '-', asset: '-', issueDate: '-' });
+      sheet.addRow({ sno: sno++, name: emp.name, empId: emp.employeeId, designation: emp.designation, location: emp.location, assetType: 'No Assets', serial: '-', asset: '-', issueDate: '-' });
     } else {
       emp.assignments.forEach((a) => {
         const asset = a.computer || a.printer || a.networkDevice || a.upsDevice || a.cctvDevice || a.otherComponent;
-        sheet.addRow({ sno: sno++, name: emp.name, empId: emp.employeeId, designation: emp.designation, location: emp.location?.name, assetType: a.assetType, serial: (asset as { serialNumber: string })?.serialNumber, asset: (asset as { assetNumber?: string })?.assetNumber, issueDate: a.issueDate ? new Date(a.issueDate).toLocaleDateString('en-IN') : '' });
+        sheet.addRow({ sno: sno++, name: emp.name, empId: emp.employeeId, designation: emp.designation, location: emp.location, assetType: a.assetType, serial: (asset as { serialNumber: string })?.serialNumber, asset: (asset as { assetNumber?: string })?.assetNumber, issueDate: a.issueDate ? new Date(a.issueDate).toLocaleDateString('en-IN') : '' });
       });
     }
   });
@@ -109,12 +108,12 @@ export const generateWarrantyReport = async (req: AuthRequest, res: Response): P
   const thirtyDaysLater = new Date(today.getTime() + 30 * 24 * 60 * 60 * 1000);
 
   const [computers, printers, networkDevices, upsDevices, cctvDevices, otherComponents] = await Promise.all([
-    prisma.computer.findMany({ where: { isDeleted: false, warrantyEnd: { lte: thirtyDaysLater } }, include: { location: true } }),
-    prisma.printer.findMany({ where: { isDeleted: false, warrantyEnd: { lte: thirtyDaysLater } }, include: { location: true } }),
-    prisma.networkDevice.findMany({ where: { isDeleted: false, warrantyEnd: { lte: thirtyDaysLater } }, include: { location: true } }),
-    prisma.upsDevice.findMany({ where: { isDeleted: false, warrantyEnd: { lte: thirtyDaysLater } }, include: { location: true } }),
-    prisma.cctvDevice.findMany({ where: { isDeleted: false, warrantyEnd: { lte: thirtyDaysLater } }, include: { location: true } }),
-    prisma.otherComponent.findMany({ where: { isDeleted: false, warrantyEnd: { lte: thirtyDaysLater } }, include: { location: true } }),
+    prisma.computer.findMany({ where: { isDeleted: false, warrantyEnd: { lte: thirtyDaysLater } },  }),
+    prisma.printer.findMany({ where: { isDeleted: false, warrantyEnd: { lte: thirtyDaysLater } },  }),
+    prisma.networkDevice.findMany({ where: { isDeleted: false, warrantyEnd: { lte: thirtyDaysLater } },  }),
+    prisma.upsDevice.findMany({ where: { isDeleted: false, warrantyEnd: { lte: thirtyDaysLater } },  }),
+    prisma.cctvDevice.findMany({ where: { isDeleted: false, warrantyEnd: { lte: thirtyDaysLater } },  }),
+    prisma.otherComponent.findMany({ where: { isDeleted: false, warrantyEnd: { lte: thirtyDaysLater } },  }),
   ]);
 
   res.json({ success: true, data: { computers, printers, networkDevices, upsDevices, cctvDevices, otherComponents } });
@@ -133,12 +132,12 @@ export const generateStockReport = async (req: AuthRequest, res: Response): Prom
 
 export const generateDisposedReport = async (req: AuthRequest, res: Response): Promise<void> => {
   const [computers, printers, networkDevices, upsDevices, cctvDevices, otherComponents] = await Promise.all([
-    prisma.computer.findMany({ where: { isDeleted: true }, include: { location: true } }),
-    prisma.printer.findMany({ where: { isDeleted: true }, include: { location: true } }),
-    prisma.networkDevice.findMany({ where: { isDeleted: true }, include: { location: true } }),
-    prisma.upsDevice.findMany({ where: { isDeleted: true }, include: { location: true } }),
-    prisma.cctvDevice.findMany({ where: { isDeleted: true }, include: { location: true } }),
-    prisma.otherComponent.findMany({ where: { isDeleted: true }, include: { location: true } }),
+    prisma.computer.findMany({ where: { isDeleted: true },  }),
+    prisma.printer.findMany({ where: { isDeleted: true },  }),
+    prisma.networkDevice.findMany({ where: { isDeleted: true },  }),
+    prisma.upsDevice.findMany({ where: { isDeleted: true },  }),
+    prisma.cctvDevice.findMany({ where: { isDeleted: true },  }),
+    prisma.otherComponent.findMany({ where: { isDeleted: true },  }),
   ]);
   res.json({ success: true, data: { computers, printers, networkDevices, upsDevices, cctvDevices, otherComponents } });
 };
@@ -147,7 +146,6 @@ export const generateIssueReport = async (req: AuthRequest, res: Response): Prom
   const issues = await prisma.assetAssignment.findMany({
     include: {
       employee: { select: { name: true, employeeId: true, designation: true } },
-      location: { select: { name: true } },
       computer: { select: { serialNumber: true, assetNumber: true, cpuMake: true } },
       printer: { select: { serialNumber: true, assetNumber: true, make: true } },
       networkDevice: { select: { serialNumber: true, assetNumber: true, companyMake: true } },

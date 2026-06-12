@@ -12,9 +12,8 @@ const baseQuery = fetchBaseQuery({
 
 export interface Employee {
   id: string; employeeId: string; name: string; designation?: string; contactNumber?: string;
-  emailId?: string; raxNumber?: string; locationId?: string; subLocationId?: string; remarks?: string;
-  location?: { name: string }; subLocation?: { name: string };
-}
+  emailId?: string; raxNumber?: string; location?: string; subLocation?: string; remarks?: string;
+  }
 
 export interface EmployeeListResponse { success: boolean; data: Employee[]; meta: { total: number; page: number; limit: number }; }
 
@@ -23,7 +22,7 @@ export const employeeApi = createApi({
   baseQuery,
   tagTypes: ['Employee'],
   endpoints: (builder) => ({
-    getEmployees: builder.query<EmployeeListResponse, { search?: string; locationId?: string; page?: number; limit?: number }>({
+    getEmployees: builder.query<EmployeeListResponse, { search?: string; location?: string; page?: number; limit?: number }>({
       query: (params) => ({ url: '/', params }), providesTags: ['Employee'],
     }),
     getEmployee: builder.query<{ success: boolean; data: Employee }, string>({ query: (id) => `/${id}`, providesTags: ['Employee'] }),

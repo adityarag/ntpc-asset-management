@@ -6,14 +6,13 @@ import {
 } from '@mui/icons-material';
 
 const MASTER_ITEMS = [
-  { label: 'Employee', icon: Person, path: '/master/employees', color: '#1565C0' },
-  { label: 'Computer', icon: Computer, path: '/master/computers', color: '#1565C0' },
-  { label: 'Printer / Scanner', icon: Print, path: '/master/printers', color: '#1565C0' },
-  { label: 'Network Equipment', icon: Router, path: '/master/network', color: '#1565C0' },
-  { label: 'UPS', icon: Battery90, path: '/master/ups', color: '#1565C0' },
-  { label: 'CCTV', icon: Videocam, path: '/master/cctv', color: '#1565C0' },
-  { label: 'Other Components', icon: Extension, path: '/master/other', color: '#1565C0' },
-  { label: 'Locations', icon: LocationOn, path: '/master/locations', color: '#1565C0' },
+  { label: 'Employee', icon: Person, path: '/master/employees', color: '#0056B3' },
+  { label: 'Computer', icon: Computer, path: '/master/computers', color: '#0056B3' },
+  { label: 'Printer / Scanner', icon: Print, path: '/master/printers', color: '#0056B3' },
+  { label: 'Network Equipment', icon: Router, path: '/master/network', color: '#0056B3' },
+  { label: 'UPS', icon: Battery90, path: '/master/ups', color: '#0056B3' },
+  { label: 'CCTV', icon: Videocam, path: '/master/cctv', color: '#0056B3' },
+  { label: 'Other Components', icon: Extension, path: '/master/other', color: '#0056B3' },
 ];
 
 export default function MasterPage() {
@@ -21,7 +20,7 @@ export default function MasterPage() {
 
   return (
     <Box>
-      <Typography variant="h4" sx={{ mb: 4, fontWeight: 700, textAlign: 'center', color: '#212121' }}>
+      <Typography variant="h4" sx={{ mb: 4, fontWeight: 700, textAlign: 'center', color: '#003087' }}>
         Master Page
       </Typography>
 
@@ -29,7 +28,8 @@ export default function MasterPage() {
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+          justifyContent: 'center',
           gap: 4,
           maxWidth: 900,
           mx: 'auto',
@@ -50,26 +50,26 @@ export default function MasterPage() {
                 cursor: 'pointer',
                 '&:hover .icon-circle': {
                   transform: 'scale(1.08)',
-                  boxShadow: '0 8px 32px rgba(21,101,192,0.4)',
+                  boxShadow: '0 8px 32px rgba(0,48,135,0.4)',
                 },
                 '&:hover .label': {
-                  color: '#1565C0',
+                  color: '#0056B3',
                 },
                 transition: 'all 0.2s',
               }}
             >
-              {/* Blue Circle — matches screenshots exactly */}
+              {/* Blue Circle */}
               <Box
                 className="icon-circle"
                 sx={{
                   width: 110,
                   height: 110,
                   borderRadius: '50%',
-                  background: 'radial-gradient(circle at 35% 35%, #42A5F5, #1565C0 60%, #0D47A1)',
+                  background: 'radial-gradient(circle at 35% 35%, #2196F3, #0056B3 60%, #003087)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  boxShadow: '0 4px 20px rgba(21,101,192,0.35)',
+                  boxShadow: '0 4px 20px rgba(0,48,135,0.35)',
                   transition: 'all 0.2s ease',
                   border: '3px solid rgba(255,255,255,0.2)',
                 }}

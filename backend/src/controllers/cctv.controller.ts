@@ -19,8 +19,8 @@ const cctvSchema = z.object({
   installationDate: z.string().optional().nullable(),
   assetNumber: z.string().optional().nullable(),
   ipAddress: z.string().optional(),
-  locationId: z.string().optional().nullable(),
-  subLocationId: z.string().optional().nullable(),
+  location: z.enum(['PLANT_AREA', 'ADMIN_BUILDING', 'SERVICE_BUILDING', 'TOWNSHIP']).default('PLANT_AREA'),
+  subLocation: z.string().max(100).optional().nullable(),
   status: z.enum(['AVAILABLE', 'ISSUED', 'DISPOSED', 'UNDER_REPAIR', 'RETURNED']).default('AVAILABLE'),
   remarks: z.string().optional(),
 });
@@ -28,18 +28,18 @@ const cctvSchema = z.object({
 const toDate = (val?: string | null) => (val ? new Date(val) : null);
 
 export const getCctvDevices = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { search, status, locationId, page = '1', limit = '50' } = req.query as Record<string, string>;
+  const { search, status, location, page = '1', limit = '50' } = req.query as Record<string, string>;
   const skip = (parseInt(page) - 1) * parseInt(limit);
-  const where = { isDeleted: false, ...(status && { status: status as never }), ...(locationId && { locationId }), ...(search && { OR: [{ serialNumber: { contains: search, mode: 'insensitive' as const } }, { make: { contains: search, mode: 'insensitive' as const } }, { modelNumber: { contains: search, mode: 'insensitive' as const } }] }) };
+  const where = { isDeleted: false, ...(status && { status: status as never }), ...(location && { location: location as any }), ...(search && { OR: [{ serialNumber: { contains: search, mode: 'insensitive' as const } }, { make: { contains: search, mode: 'insensitive' as const } }, { modelNumber: { contains: search, mode: 'insensitive' as const } }] }) };
   const [data, total] = await Promise.all([
-    prisma.cctvDevice.findMany({ where, include: { location: { select: { name: true } }, subLocation: { select: { name: true } } }, orderBy: { createdAt: 'desc' }, skip, take: parseInt(limit) }),
+    prisma.cctvDevice.findMany({ where,  orderBy: { createdAt: 'desc' }, skip, take: parseInt(limit) }),
     prisma.cctvDevice.count({ where }),
   ]);
   res.json({ success: true, data, meta: { total, page: parseInt(page), limit: parseInt(limit) } });
 };
 
 export const getCctvDeviceById = async (req: AuthRequest, res: Response): Promise<void> => {
-  const device = await prisma.cctvDevice.findFirst({ where: { id: req.params.id, isDeleted: false }, include: { location: true, subLocation: true } });
+  const device = await prisma.cctvDevice.findFirst({ where: { id: req.params.id, isDeleted: false },  });
   if (!device) throw new AppError('CCTV device not found', 404);
   res.json({ success: true, data: device });
 };
@@ -82,11 +82,11 @@ export const importCctvDevices = async (req: AuthRequest, res: Response): Promis
 };
 
 export const exportCctvDevices = async (req: AuthRequest, res: Response): Promise<void> => {
-  const devices = await prisma.cctvDevice.findMany({ where: { isDeleted: false }, include: { location: true, subLocation: true } });
+  const devices = await prisma.cctvDevice.findMany({ where: { isDeleted: false },  });
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('CCTV');
   sheet.columns = [{ header: 'S.No', key: 'sno', width: 8 }, { header: 'Type', key: 'cctvType', width: 15 }, { header: 'Make', key: 'make', width: 20 }, { header: 'Model', key: 'modelNumber', width: 20 }, { header: 'Serial Number', key: 'serialNumber', width: 25 }, { header: 'IP Address', key: 'ipAddress', width: 18 }, { header: 'Status', key: 'status', width: 15 }, { header: 'Location', key: 'location', width: 20 }];
-  devices.forEach((d, i) => sheet.addRow({ sno: i + 1, cctvType: d.cctvType, make: d.make, modelNumber: d.modelNumber, serialNumber: d.serialNumber, ipAddress: d.ipAddress, status: d.status, location: d.location?.name }));
+  devices.forEach((d, i) => sheet.addRow({ sno: i + 1, cctvType: d.cctvType, make: d.make, modelNumber: d.modelNumber, serialNumber: d.serialNumber, ipAddress: d.ipAddress, status: d.status, location: d.location }));
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   res.setHeader('Content-Disposition', 'attachment; filename=cctv_devices.xlsx');
   await workbook.xlsx.write(res);

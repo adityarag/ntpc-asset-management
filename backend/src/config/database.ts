@@ -24,13 +24,21 @@ prisma.$on('error' as never, (e: unknown) => {
   logger.error('Prisma Error:', e);
 });
 
-export async function connectDatabase(): Promise<void> {
-  try {
-    await prisma.$connect();
-    logger.info('✅ Database connected successfully');
-  } catch (error) {
-    logger.error('❌ Database connection failed:', error);
-    process.exit(1);
+export async function connectDatabase(retries = 5, delayMs = 2000): Promise<void> {
+  while (retries > 0) {
+    try {
+      await prisma.$connect();
+      logger.info('✅ Database connected successfully');
+      return;
+    } catch (error) {
+      logger.error(`❌ Database connection failed. Retries left: ${retries - 1}`, error);
+      retries -= 1;
+      if (retries === 0) {
+        logger.error('❌ Could not connect to database after maximum retries. Exiting...');
+        process.exit(1);
+      }
+      await new Promise(res => setTimeout(res, delayMs));
+    }
   }
 }
 

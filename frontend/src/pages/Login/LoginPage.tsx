@@ -29,7 +29,15 @@ export default function LoginPage() {
       enqueueSnackbar('Login successful. Welcome!', { variant: 'success' });
       navigate('/');
     } catch (err: unknown) {
-      const msg = (err as { data?: { message?: string } })?.data?.message || 'Invalid username or password.';
+      const rtkError = err as any;
+      let msg = 'Invalid username or password.';
+      if (rtkError.status === 'FETCH_ERROR') {
+        msg = 'Unable to connect to the server. The database or backend might be offline.';
+      } else if (rtkError.status === 500) {
+        msg = 'Internal Server Error: The database connection might be down.';
+      } else if (rtkError?.data?.message) {
+        msg = rtkError.data.message;
+      }
       setError(msg);
     }
   };

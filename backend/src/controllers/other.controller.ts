@@ -19,8 +19,8 @@ const otherSchema = z.object({
   installationDate: z.string().optional().nullable(),
   assetNumber: z.string().optional().nullable(),
   ipAddress: z.string().optional(),
-  locationId: z.string().optional().nullable(),
-  subLocationId: z.string().optional().nullable(),
+  location: z.enum(['PLANT_AREA', 'ADMIN_BUILDING', 'SERVICE_BUILDING', 'TOWNSHIP']).default('PLANT_AREA'),
+  subLocation: z.string().max(100).optional().nullable(),
   status: z.enum(['AVAILABLE', 'ISSUED', 'DISPOSED', 'UNDER_REPAIR', 'RETURNED']).default('AVAILABLE'),
   remarks: z.string().optional(),
 });
@@ -28,18 +28,18 @@ const otherSchema = z.object({
 const toDate = (val?: string | null) => (val ? new Date(val) : null);
 
 export const getOtherComponents = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { search, status, locationId, page = '1', limit = '50' } = req.query as Record<string, string>;
+  const { search, status, location, page = '1', limit = '50' } = req.query as Record<string, string>;
   const skip = (parseInt(page) - 1) * parseInt(limit);
-  const where = { isDeleted: false, ...(status && { status: status as never }), ...(locationId && { locationId }), ...(search && { OR: [{ serialNumber: { contains: search, mode: 'insensitive' as const } }, { itemName: { contains: search, mode: 'insensitive' as const } }, { companyMake: { contains: search, mode: 'insensitive' as const } }] }) };
+  const where = { isDeleted: false, ...(status && { status: status as never }), ...(location && { location: location as any }), ...(search && { OR: [{ serialNumber: { contains: search, mode: 'insensitive' as const } }, { itemName: { contains: search, mode: 'insensitive' as const } }, { companyMake: { contains: search, mode: 'insensitive' as const } }] }) };
   const [data, total] = await Promise.all([
-    prisma.otherComponent.findMany({ where, include: { location: { select: { name: true } }, subLocation: { select: { name: true } } }, orderBy: { createdAt: 'desc' }, skip, take: parseInt(limit) }),
+    prisma.otherComponent.findMany({ where,  orderBy: { createdAt: 'desc' }, skip, take: parseInt(limit) }),
     prisma.otherComponent.count({ where }),
   ]);
   res.json({ success: true, data, meta: { total, page: parseInt(page), limit: parseInt(limit) } });
 };
 
 export const getOtherComponentById = async (req: AuthRequest, res: Response): Promise<void> => {
-  const component = await prisma.otherComponent.findFirst({ where: { id: req.params.id, isDeleted: false }, include: { location: true, subLocation: true } });
+  const component = await prisma.otherComponent.findFirst({ where: { id: req.params.id, isDeleted: false },  });
   if (!component) throw new AppError('Component not found', 404);
   res.json({ success: true, data: component });
 };
@@ -82,11 +82,11 @@ export const importOtherComponents = async (req: AuthRequest, res: Response): Pr
 };
 
 export const exportOtherComponents = async (req: AuthRequest, res: Response): Promise<void> => {
-  const components = await prisma.otherComponent.findMany({ where: { isDeleted: false }, include: { location: true, subLocation: true } });
+  const components = await prisma.otherComponent.findMany({ where: { isDeleted: false },  });
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('Other Components');
   sheet.columns = [{ header: 'S.No', key: 'sno', width: 8 }, { header: 'Item Name', key: 'itemName', width: 25 }, { header: 'Company Make', key: 'companyMake', width: 20 }, { header: 'Model Number', key: 'modelNumber', width: 20 }, { header: 'Serial Number', key: 'serialNumber', width: 25 }, { header: 'Asset Number', key: 'assetNumber', width: 20 }, { header: 'Status', key: 'status', width: 15 }, { header: 'Location', key: 'location', width: 20 }, { header: 'Remarks', key: 'remarks', width: 30 }];
-  components.forEach((c, i) => sheet.addRow({ sno: i + 1, itemName: c.itemName, companyMake: c.companyMake, modelNumber: c.modelNumber, serialNumber: c.serialNumber, assetNumber: c.assetNumber, status: c.status, location: c.location?.name, remarks: c.remarks }));
+  components.forEach((c, i) => sheet.addRow({ sno: i + 1, itemName: c.itemName, companyMake: c.companyMake, modelNumber: c.modelNumber, serialNumber: c.serialNumber, assetNumber: c.assetNumber, status: c.status, location: c.location, remarks: c.remarks }));
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   res.setHeader('Content-Disposition', 'attachment; filename=other_components.xlsx');
   await workbook.xlsx.write(res);

@@ -64,26 +64,26 @@ export default function ReportPage() {
 
       {/* Quick Export Buttons */}
       <Paper elevation={2} sx={{ p: 2.5, mb: 3 }}>
-        <Typography variant="h6" sx={{ mb: 2, color: '#1565C0', fontWeight: 700, borderBottom: '2px solid #1565C0', pb: 1 }}>
+        <Typography variant="h6" sx={{ mb: 2, color: '#003087', fontWeight: 700, borderBottom: '2px solid #003087', pb: 1 }}>
           Quick Reports
         </Typography>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
-          <Button variant="contained" color="primary" startIcon={<FileDownload />} onClick={handleExcelExport} size="small">
+          <Button variant="contained" startIcon={<FileDownload />} onClick={handleExcelExport} size="small" sx={{ backgroundColor: '#0056B3', color: '#FFFFFF', '&:hover': { backgroundColor: '#003087' } }}>
             Asset Register (Excel)
           </Button>
-          <Button variant="contained" color="secondary" startIcon={<FileDownload />} onClick={handleIssueReportExport} size="small">
+          <Button variant="contained" startIcon={<FileDownload />} onClick={handleIssueReportExport} size="small" sx={{ backgroundColor: '#0056B3', color: '#FFFFFF', '&:hover': { backgroundColor: '#003087' } }}>
             Issue Register (Excel)
           </Button>
-          <Button variant="outlined" startIcon={<FileDownload />} onClick={handleEmployeeReportExport} size="small">
+          <Button variant="contained" startIcon={<FileDownload />} onClick={handleEmployeeReportExport} size="small" sx={{ backgroundColor: '#0056B3', color: '#FFFFFF', '&:hover': { backgroundColor: '#003087' } }}>
             Employee-wise Assets
           </Button>
-          <Button variant="outlined" startIcon={<FileDownload />} onClick={handleWarrantyReport} size="small" sx={{ borderColor: '#F57F17', color: '#F57F17' }}>
+          <Button variant="contained" startIcon={<FileDownload />} onClick={handleWarrantyReport} size="small" sx={{ backgroundColor: '#0056B3', color: '#FFFFFF', '&:hover': { backgroundColor: '#003087' } }}>
             Warranty Expiry Report
           </Button>
-          <Button variant="outlined" startIcon={<FileDownload />} onClick={handleDisposedReport} size="small" sx={{ borderColor: '#C62828', color: '#C62828' }}>
+          <Button variant="contained" startIcon={<FileDownload />} onClick={handleDisposedReport} size="small" sx={{ backgroundColor: '#0056B3', color: '#FFFFFF', '&:hover': { backgroundColor: '#003087' } }}>
             Disposed Assets Report
           </Button>
-          <Button variant="outlined" startIcon={<FileDownload />} onClick={() => window.open('http://localhost:5000/api/reports/stock', '_blank')} size="small">
+          <Button variant="contained" startIcon={<FileDownload />} onClick={() => window.open('http://localhost:5000/api/reports/stock', '_blank')} size="small" sx={{ backgroundColor: '#0056B3', color: '#FFFFFF', '&:hover': { backgroundColor: '#003087' } }}>
             Stock Report (Excel)
           </Button>
         </Box>
@@ -91,20 +91,30 @@ export default function ReportPage() {
 
       {/* Filtered Issue Report */}
       <Paper elevation={2} sx={{ p: 2.5, mb: 3 }}>
-        <Typography variant="h6" sx={{ mb: 2, color: '#1565C0', fontWeight: 700, borderBottom: '2px solid #1565C0', pb: 1 }}>
+        <Typography variant="h6" sx={{ mb: 2, color: '#003087', fontWeight: 700, borderBottom: '2px solid #003087', pb: 1 }}>
           Issue Register — Filter &amp; View
         </Typography>
         <Box sx={{ display: 'flex', gap: 2, mb: 2, flexWrap: 'wrap' }}>
-          {ASSET_TYPES.map((t) => (
-            <Button
-              key={t} size="small"
-              variant={selectedType === t ? 'contained' : 'outlined'}
-              onClick={() => setSelectedType(t)}
-              sx={{ minWidth: 100 }}
-            >
-              {t}
-            </Button>
-          ))}
+          {ASSET_TYPES.map((t) => {
+            const isActive = selectedType === t;
+            return (
+              <Button
+                key={t} size="small"
+                onClick={() => setSelectedType(t)}
+                sx={{
+                  minWidth: 100,
+                  backgroundColor: isActive ? '#003087' : '#FFFFFF',
+                  color: isActive ? '#FFFFFF' : '#0056B3',
+                  border: '1px solid #0056B3',
+                  '&:hover': {
+                    backgroundColor: isActive ? '#003087' : '#E3F2FD',
+                  }
+                }}
+              >
+                {t}
+              </Button>
+            );
+          })}
         </Box>
         <Box sx={{ display: 'flex', gap: 2, mb: 2, alignItems: 'center' }}>
           <TextField
@@ -118,10 +128,10 @@ export default function ReportPage() {
             <option value="RETURNED">Returned</option>
             <option value="TRANSFERRED">Transferred</option>
           </TextField>
-          <Button variant="outlined" startIcon={<FileDownload />} onClick={handleExcelExport} size="small">
+          <Button variant="outlined" startIcon={<FileDownload />} onClick={handleExcelExport} size="small" sx={{ borderColor: '#0056B3', color: '#0056B3' }}>
             Export Filtered
           </Button>
-          <Chip label={`${total} records`} color="primary" size="small" />
+          <Chip label={`${total} records`} size="small" sx={{ backgroundColor: '#003087', color: '#FFFFFF' }} />
         </Box>
       </Paper>
 
@@ -165,8 +175,15 @@ export default function ReportPage() {
                       <TableCell>{r['issueDate'] ? new Date(String(r['issueDate'])).toLocaleDateString('en-IN') : '-'}</TableCell>
                       <TableCell>{r['returnDate'] ? new Date(String(r['returnDate'])).toLocaleDateString('en-IN') : '-'}</TableCell>
                       <TableCell>
-                        <Chip label={String(r['status'])} size="small"
-                          color={String(r['status']) === 'ISSUED' ? 'warning' : String(r['status']) === 'RETURNED' ? 'success' : 'info'} />
+                        <Chip
+                          label={String(r['status'])}
+                          size="small"
+                          sx={{
+                            backgroundColor: String(r['status']) === 'ISSUED' ? '#1976D2' : String(r['status']) === 'RETURNED' ? '#546E7A' : '#0056B3',
+                            color: '#FFFFFF',
+                            fontWeight: 600,
+                          }}
+                        />
                       </TableCell>
                     </TableRow>
                   );

@@ -19,8 +19,8 @@ const printerSchema = z.object({
   installationDate: z.string().optional().nullable(),
   assetNumber: z.string().optional().nullable(),
   ipAddress: z.string().optional(),
-  locationId: z.string().optional().nullable(),
-  subLocationId: z.string().optional().nullable(),
+  location: z.enum(['PLANT_AREA', 'ADMIN_BUILDING', 'SERVICE_BUILDING', 'TOWNSHIP']).default('PLANT_AREA'),
+  subLocation: z.string().max(100).optional().nullable(),
   status: z.enum(['AVAILABLE', 'ISSUED', 'DISPOSED', 'UNDER_REPAIR', 'RETURNED']).default('AVAILABLE'),
   remarks: z.string().optional(),
 });
@@ -28,12 +28,12 @@ const printerSchema = z.object({
 const toDate = (val?: string | null) => (val ? new Date(val) : null);
 
 export const getPrinters = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { search, status, locationId, page = '1', limit = '50' } = req.query as Record<string, string>;
+  const { search, status, location, page = '1', limit = '50' } = req.query as Record<string, string>;
   const skip = (parseInt(page) - 1) * parseInt(limit);
   const where = {
     isDeleted: false,
     ...(status && { status: status as never }),
-    ...(locationId && { locationId }),
+    ...(location && { location: location as any }),
     ...(search && { OR: [
       { serialNumber: { contains: search, mode: 'insensitive' as const } },
       { make: { contains: search, mode: 'insensitive' as const } },
@@ -42,14 +42,14 @@ export const getPrinters = async (req: AuthRequest, res: Response): Promise<void
     ]}),
   };
   const [data, total] = await Promise.all([
-    prisma.printer.findMany({ where, include: { location: { select: { name: true } }, subLocation: { select: { name: true } } }, orderBy: { createdAt: 'desc' }, skip, take: parseInt(limit) }),
+    prisma.printer.findMany({ where,  orderBy: { createdAt: 'desc' }, skip, take: parseInt(limit) }),
     prisma.printer.count({ where }),
   ]);
   res.json({ success: true, data, meta: { total, page: parseInt(page), limit: parseInt(limit) } });
 };
 
 export const getPrinterById = async (req: AuthRequest, res: Response): Promise<void> => {
-  const printer = await prisma.printer.findFirst({ where: { id: req.params.id, isDeleted: false }, include: { location: true, subLocation: true } });
+  const printer = await prisma.printer.findFirst({ where: { id: req.params.id, isDeleted: false },  });
   if (!printer) throw new AppError('Printer not found', 404);
   res.json({ success: true, data: printer });
 };
@@ -93,7 +93,7 @@ export const importPrinters = async (req: AuthRequest, res: Response): Promise<v
 };
 
 export const exportPrinters = async (req: AuthRequest, res: Response): Promise<void> => {
-  const printers = await prisma.printer.findMany({ where: { isDeleted: false }, include: { location: true, subLocation: true }, orderBy: { createdAt: 'desc' } });
+  const printers = await prisma.printer.findMany({ where: { isDeleted: false },  orderBy: { createdAt: 'desc' } });
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('Printers');
   sheet.columns = [
@@ -103,7 +103,7 @@ export const exportPrinters = async (req: AuthRequest, res: Response): Promise<v
     { header: 'IP Address', key: 'ipAddress', width: 18 }, { header: 'Status', key: 'status', width: 15 },
     { header: 'Location', key: 'location', width: 20 }, { header: 'Remarks', key: 'remarks', width: 30 },
   ];
-  printers.forEach((p, i) => sheet.addRow({ sno: i + 1, printerType: p.printerType, make: p.make, modelNumber: p.modelNumber, serialNumber: p.serialNumber, assetNumber: p.assetNumber, ipAddress: p.ipAddress, status: p.status, location: p.location?.name, remarks: p.remarks }));
+  printers.forEach((p, i) => sheet.addRow({ sno: i + 1, printerType: p.printerType, make: p.make, modelNumber: p.modelNumber, serialNumber: p.serialNumber, assetNumber: p.assetNumber, ipAddress: p.ipAddress, status: p.status, location: p.location, remarks: p.remarks }));
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   res.setHeader('Content-Disposition', 'attachment; filename=printers.xlsx');
   await workbook.xlsx.write(res);

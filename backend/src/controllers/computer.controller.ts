@@ -20,8 +20,8 @@ const computerSchema = z.object({
   assetNumber: z.string().optional().nullable(),
   ipAddress: z.string().optional(),
   macAddress: z.string().optional(),
-  locationId: z.string().optional().nullable(),
-  subLocationId: z.string().optional().nullable(),
+  location: z.enum(['PLANT_AREA', 'ADMIN_BUILDING', 'SERVICE_BUILDING', 'TOWNSHIP']).default('PLANT_AREA'),
+  subLocation: z.string().max(100).optional().nullable(),
   remarks: z.string().optional(),
   status: z.enum(['AVAILABLE', 'ISSUED', 'DISPOSED', 'UNDER_REPAIR', 'RETURNED']).default('AVAILABLE'),
 });
@@ -29,13 +29,13 @@ const computerSchema = z.object({
 const toDate = (val?: string | null) => (val ? new Date(val) : null);
 
 export const getComputers = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { search, status, locationId, page = '1', limit = '50' } = req.query as Record<string, string>;
+  const { search, status, location, page = '1', limit = '50' } = req.query as Record<string, string>;
   const skip = (parseInt(page) - 1) * parseInt(limit);
 
   const where = {
     isDeleted: false,
     ...(status && { status: status as never }),
-    ...(locationId && { locationId }),
+    ...(location && { location: location as any }),
     ...(search && {
       OR: [
         { serialNumber: { contains: search, mode: 'insensitive' as const } },
@@ -50,7 +50,7 @@ export const getComputers = async (req: AuthRequest, res: Response): Promise<voi
   const [data, total] = await Promise.all([
     prisma.computer.findMany({
       where,
-      include: { location: { select: { name: true } }, subLocation: { select: { name: true } } },
+      
       orderBy: { createdAt: 'desc' },
       skip,
       take: parseInt(limit),
@@ -64,7 +64,7 @@ export const getComputers = async (req: AuthRequest, res: Response): Promise<voi
 export const getComputerById = async (req: AuthRequest, res: Response): Promise<void> => {
   const computer = await prisma.computer.findFirst({
     where: { id: req.params.id, isDeleted: false },
-    include: { location: true, subLocation: true, assignments: { where: { status: 'ISSUED' }, include: { employee: true } } },
+    include: { assignments: { where: { status: 'ISSUED' }, include: { employee: true } } },
   });
   if (!computer) throw new AppError('Computer not found', 404);
   res.json({ success: true, data: computer });
@@ -146,7 +146,7 @@ export const importComputers = async (req: AuthRequest, res: Response): Promise<
 export const exportComputers = async (req: AuthRequest, res: Response): Promise<void> => {
   const computers = await prisma.computer.findMany({
     where: { isDeleted: false },
-    include: { location: true, subLocation: true },
+    
     orderBy: { createdAt: 'desc' },
   });
 
@@ -172,7 +172,7 @@ export const exportComputers = async (req: AuthRequest, res: Response): Promise<
       sno: i + 1, computerType: c.computerType, cpuMake: c.cpuMake, modelNumber: c.modelNumber,
       serialNumber: c.serialNumber, assetNumber: c.assetNumber, poNumber: c.poNumber,
       ipAddress: c.ipAddress, macAddress: c.macAddress, status: c.status,
-      location: c.location?.name, subLocation: c.subLocation?.name, remarks: c.remarks,
+      location: c.location, subLocation: c.subLocation, remarks: c.remarks,
     });
   });
 
