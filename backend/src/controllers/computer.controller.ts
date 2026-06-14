@@ -19,7 +19,10 @@ const computerSchema = z.object({
   installationDate: z.string().optional().nullable(),
   assetNumber: z.string().optional().nullable(),
   ipAddress: z.string().optional(),
+  hostName: z.string().optional().nullable(),
   macAddress: z.string().optional(),
+  issueDate: z.string().optional().nullable(),
+  issuePurpose: z.string().optional().nullable(),
   location: z.enum(['PLANT_AREA', 'ADMIN_BUILDING', 'SERVICE_BUILDING', 'TOWNSHIP']).default('PLANT_AREA'),
   subLocation: z.string().max(100).optional().nullable(),
   remarks: z.string().optional(),
@@ -79,6 +82,7 @@ export const createComputer = async (req: AuthRequest, res: Response): Promise<v
       warrantyStart: toDate(body.warrantyStart),
       warrantyEnd: toDate(body.warrantyEnd),
       installationDate: toDate(body.installationDate),
+      issueDate: toDate(body.issueDate),
       assetNumber: body.assetNumber || null,
     } as never,
   });
@@ -98,6 +102,7 @@ export const updateComputer = async (req: AuthRequest, res: Response): Promise<v
       warrantyStart: toDate(body.warrantyStart),
       warrantyEnd: toDate(body.warrantyEnd),
       installationDate: toDate(body.installationDate),
+      issueDate: toDate(body.issueDate),
       assetNumber: body.assetNumber || null,
     } as never,
   });

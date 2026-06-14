@@ -27,7 +27,7 @@ export interface FieldDef {
 
 interface AssetMasterFormProps {
   title: string;
-  fields: FieldDef[];
+  fields: FieldDef[] | ((values: Record<string, unknown>) => FieldDef[]);
   tableColumns: { key: string; label: string; width?: number }[];
   data: Record<string, unknown>[];
   total: number;
@@ -54,12 +54,14 @@ export default function AssetMasterForm({
   const [deleteDialog, setDeleteDialog] = useState<{ id: string; name: string } | null>(null);
   const { enqueueSnackbar } = useSnackbar();
 
+  const resolvedFields = typeof fields === 'function' ? fields(formValues) : fields;
+
   const handleChange = (key: string, value: unknown) => {
     setFormValues((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleSubmit = async () => {
-    const requiredFields = fields.filter((f) => f.required);
+    const requiredFields = resolvedFields.filter((f) => f.required);
     for (const f of requiredFields) {
       if (!formValues[f.key]) {
         enqueueSnackbar(`${f.label} is required`, { variant: 'warning' });
@@ -77,14 +79,21 @@ export default function AssetMasterForm({
       setFormValues({});
       setEditId(null);
     } catch (err: unknown) {
-      enqueueSnackbar((err as { data?: { message?: string } })?.data?.message || 'Operation failed', { variant: 'error' });
+      const errorObj = err as { data?: { message?: string; errors?: { field: string; message: string }[] } };
+      if (errorObj?.data?.errors && Array.isArray(errorObj.data.errors)) {
+        const errorDetails = errorObj.data.errors.map((e) => `${e.field}: ${e.message}`).join(', ');
+        enqueueSnackbar(`Validation failed - ${errorDetails}`, { variant: 'error' });
+      } else {
+        enqueueSnackbar(errorObj?.data?.message || 'Operation failed', { variant: 'error' });
+      }
     }
   };
 
   const handleEdit = (row: Record<string, unknown>) => {
     setEditId(row['id'] as string);
     const vals: Record<string, unknown> = {};
-    fields.forEach((f) => {
+    const rowFields = typeof fields === 'function' ? fields(row) : fields;
+    rowFields.forEach((f) => {
       const v = row[f.key];
       if (f.type === 'date' && v) vals[f.key] = new Date(v as string).toISOString().split('T')[0];
       else vals[f.key] = v || '';
@@ -107,7 +116,7 @@ export default function AssetMasterForm({
     }
   };
 
-  const hasLocationField = fields.some((f) => f.key === 'location');
+  const hasLocationField = resolvedFields.some((f) => f.key === 'location');
   const totalPages = Math.ceil(total / 50);
 
   return (
@@ -135,7 +144,7 @@ export default function AssetMasterForm({
             maxWidth: 680,
           }}
         >
-          {fields.map((field) => (
+          {resolvedFields.map((field) => (
             <>
               <Typography key={`label-${field.key}`} variant="body2" sx={{ fontWeight: 600, color: '#424242', textAlign: 'right', pr: 1 }}>
                 {field.label} {field.required && ':'}
@@ -254,7 +263,13 @@ export default function AssetMasterForm({
                             color={row[col.key] === 'AVAILABLE' ? 'success' : row[col.key] === 'ISSUED' ? 'warning' : 'error'}
                           />
                         ) : col.key === 'location' ? (
-                          String((row['location'] as { name?: string })?.name || '-')
+                          (() => {
+                            const val = row['location'];
+                            if (typeof val === 'string') {
+                              return LOCATION_OPTIONS.find((opt) => opt.value === val)?.label || val;
+                            }
+                            return (val as { name?: string })?.name || '-';
+                          })()
                         ) : (
                           String(row[col.key] || '-')
                         )}
@@ -262,11 +277,9 @@ export default function AssetMasterForm({
                     ))}
                     <TableCell align="center">
                       {extraActions?.(row)}
-                      <Tooltip title="Edit">
-                        <IconButton size="small" onClick={() => handleEdit(row)}>
-                          <Edit fontSize="small" sx={{ color: '#1565C0' }} />
-                        </IconButton>
-                      </Tooltip>
+                      <Button variant="outlined" size="small" onClick={() => handleEdit(row)} startIcon={<Edit />} sx={{ textTransform: 'none', minWidth: '60px', color: '#1565C0', borderColor: '#1565C0' }}>
+                        Edit
+                      </Button>
                       <Tooltip title="Delete">
                         <IconButton size="small" onClick={() => setDeleteDialog({ id: row['id'] as string, name: String(row['serialNumber'] || row['name'] || row['employeeId'] || 'this record') })}>
                           <Delete fontSize="small" sx={{ color: '#C62828' }} />

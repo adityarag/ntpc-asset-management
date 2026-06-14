@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, Typography, Paper, TextField, Button, Tab, Tabs, Table, TableHead, TableBody, TableRow, TableCell, TableContainer, Chip } from '@mui/material';
+import { Box, Typography, Paper, TextField, Button, Tab, Tabs, Table, TableHead, TableBody, TableRow, TableCell, TableContainer, Chip, Autocomplete } from '@mui/material';
 import { useSnackbar } from 'notistack';
 import { useGetEmployeesQuery } from '../../../api/employeeApi';
 import { useGetUpsDevicesQuery } from '../../../api/upsApi';
@@ -86,10 +86,15 @@ export default function UpsIssuePage() {
               <>
                 <Typography key={`l-${field.key}`} variant="body2" sx={{ fontWeight: 600, textAlign: 'right', pr: 1 }}>{field.label} :</Typography>
                 {field.type === 'select' ? (
-                  <TextField key={`f-${field.key}`} select fullWidth size="small" value={form[field.key] || ''} onChange={(e) => setForm((p) => ({ ...p, [field.key]: e.target.value }))} SelectProps={{ native: true }}>
-                    <option value="">-- Select --</option>
-                    {field.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </TextField>
+                  <Autocomplete
+                    key={`f-${field.key}`}
+                    options={field.options || []}
+                    getOptionLabel={(opt) => opt.label}
+                    value={field.options?.find(o => o.value === form[field.key]) || null}
+                    onChange={(_, newValue) => setForm((p) => ({ ...p, [field.key]: newValue?.value || '' }))}
+                    renderInput={(params) => <TextField {...params} size="small" placeholder={`-- Select --`} />}
+                    fullWidth
+                  />
                 ) : (
                   <TextField key={`f-${field.key}`} fullWidth size="small" type={field.type === 'date' ? 'date' : 'text'} value={form[field.key] || ''} onChange={(e) => setForm((p) => ({ ...p, [field.key]: e.target.value }))} InputLabelProps={field.type === 'date' ? { shrink: true } : undefined} />
                 )}
@@ -113,14 +118,22 @@ export default function UpsIssuePage() {
         <Paper elevation={2} sx={{ p: 3, maxWidth: 600 }}>
           <Box sx={{ display: 'grid', gridTemplateColumns: '180px 1fr', rowGap: 1.5, columnGap: 2, alignItems: 'center' }}>
             <Typography variant="body2" sx={{ fontWeight: 600, textAlign: 'right', pr: 1 }}>SELECT ISSUED UPS :</Typography>
-            <TextField select fullWidth size="small" value={returnForm['assignmentId'] || ''} onChange={(e) => setReturnForm((p) => ({ ...p, assignmentId: e.target.value }))} SelectProps={{ native: true }}>
-              <option value="">-- Select --</option>
-              {issues.map((i) => {
+            <Autocomplete
+              options={issues.map((i) => {
                 const d = i.upsDevice as { serialNumber?: string } | undefined;
                 const emp = i.employee as { name?: string } | undefined;
-                return <option key={i.id} value={i.id}>{emp?.name} — {d?.serialNumber}</option>;
+                return { value: i.id, label: `${emp?.name} — ${d?.serialNumber}` };
               })}
-            </TextField>
+              getOptionLabel={(opt) => opt.label}
+              value={issues.map((i) => {
+                const d = i.upsDevice as { serialNumber?: string } | undefined;
+                const emp = i.employee as { name?: string } | undefined;
+                return { value: i.id, label: `${emp?.name} — ${d?.serialNumber}` };
+              }).find(o => o.value === returnForm['assignmentId']) || null}
+              onChange={(_, newValue) => setReturnForm((p) => ({ ...p, assignmentId: newValue?.value || '' }))}
+              renderInput={(params) => <TextField {...params} size="small" placeholder="-- Select --" />}
+              fullWidth
+            />
             <Typography variant="body2" sx={{ fontWeight: 600, textAlign: 'right', pr: 1 }}>RETURN DATE :</Typography>
             <TextField fullWidth size="small" type="date" value={returnForm['returnDate'] || ''} onChange={(e) => setReturnForm((p) => ({ ...p, returnDate: e.target.value }))} InputLabelProps={{ shrink: true }} />
             <Typography variant="body2" sx={{ fontWeight: 600, textAlign: 'right', pr: 1 }}>REMARKS :</Typography>

@@ -5,6 +5,8 @@ import {
 } from '@mui/material';
 import { clearCredentials } from '../../app/authSlice';
 import type { RootState } from '../../app/store';
+import { allApis } from '../../app/store';
+import { Sync } from '@mui/icons-material';
 
 const NAV_ITEMS = [
   { label: 'HOME', path: '/' },
@@ -25,6 +27,12 @@ export default function Layout() {
   const handleLogout = () => {
     dispatch(clearCredentials());
     navigate('/login');
+  };
+
+  const handleRefresh = () => {
+    allApis.forEach((api) => {
+      dispatch(api.util.resetApiState());
+    });
   };
 
   return (
@@ -52,30 +60,14 @@ export default function Layout() {
           onClick={() => navigate('/')}
         >
           <Box
+            component="img"
+            src="/ntpc_logo.png"
+            alt="NTPC Logo"
             sx={{
-              width: 48,
-              height: 48,
-              backgroundColor: '#003087',
-              borderRadius: 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              border: '2px solid #0056B3',
+              height: 40,
+              width: 'auto',
             }}
-          >
-            <Typography
-              sx={{
-                color: '#FFFFFF',
-                fontWeight: 900,
-                fontSize: '0.75rem',
-                lineHeight: 1,
-                textAlign: 'center',
-                fontFamily: 'serif',
-              }}
-            >
-              एनटीपीसी<br />NTPC
-            </Typography>
-          </Box>
+          />
           <Typography
             variant="h5"
             sx={{
@@ -129,6 +121,21 @@ export default function Layout() {
             );
           })}
           <Box sx={{ flex: 1 }} />
+          <Button
+            onClick={handleRefresh}
+            size="small"
+            startIcon={<Sync />}
+            sx={{
+              color: '#FFFFFF',
+              fontSize: '0.75rem',
+              fontWeight: 600,
+              px: 1.5,
+              borderRadius: 0,
+              '&:hover': { backgroundColor: '#1976D2' },
+            }}
+          >
+            REFRESH
+          </Button>
           <Button
             onClick={handleLogout}
             size="small"

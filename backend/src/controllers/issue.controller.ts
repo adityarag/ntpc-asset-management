@@ -257,3 +257,65 @@ export const getIssueHistory = async (req: AuthRequest, res: Response): Promise<
 
   res.json({ success: true, data: history });
 };
+
+const updateAssignmentSchema = z.object({
+  issueDate: z.string().optional().nullable(),
+  returnDate: z.string().optional().nullable(),
+  accessories: z.string().optional().nullable(),
+  location: z.enum(['PLANT_AREA', 'ADMIN_BUILDING', 'SERVICE_BUILDING', 'TOWNSHIP']).optional(),
+  subLocation: z.string().max(100).optional().nullable(),
+  remarks: z.string().optional().nullable(),
+  status: z.enum(['ISSUED', 'RETURNED', 'TRANSFERRED']).optional(),
+});
+
+export const updateAssignment = async (req: AuthRequest, res: Response): Promise<void> => {
+  const { id } = req.params;
+  const body = updateAssignmentSchema.parse(req.body);
+
+  const existing = await prisma.assetAssignment.findUnique({
+    where: { id },
+  });
+  if (!existing) throw new AppError('Assignment not found', 404);
+
+  const data: any = {};
+  if (body.issueDate !== undefined) data.issueDate = body.issueDate ? new Date(body.issueDate) : null;
+  if (body.returnDate !== undefined) data.returnDate = body.returnDate ? new Date(body.returnDate) : null;
+  if (body.accessories !== undefined) data.accessories = body.accessories;
+  if (body.location !== undefined) data.location = body.location;
+  if (body.subLocation !== undefined) data.subLocation = body.subLocation;
+  if (body.remarks !== undefined) data.remarks = body.remarks;
+  if (body.status !== undefined) data.status = body.status;
+
+  const updated = await prisma.assetAssignment.update({
+    where: { id },
+    data,
+  });
+
+  if (body.status && body.status !== existing.status) {
+    const assetType = existing.assetType as AssetType;
+    const assetId = existing.computerId || existing.printerId || existing.networkDeviceId || existing.upsDeviceId || existing.cctvDeviceId || existing.otherComponentId;
+    
+    if (assetId) {
+      const assetStatus = body.status === 'ISSUED' ? 'ISSUED' : 'AVAILABLE';
+      await (getAssetModel(assetType) as typeof prisma.computer).update({
+        where: { id: assetId } as never,
+        data: { status: assetStatus } as never,
+      });
+
+      await prisma.assetHistory.create({
+        data: {
+          assetType,
+          [getAssignmentField(assetType)]: assetId,
+          employeeId: existing.employeeId,
+          action: body.status,
+          actionDate: new Date(),
+          remarks: `Status updated via report edit: ${existing.status} -> ${body.status}`,
+          performedBy: req.user!.username,
+        },
+      });
+    }
+  }
+
+  await createAuditLog(req, { action: 'UPDATE', module: 'ASSIGNMENT', recordId: id, oldValues: existing, newValues: body });
+  res.json({ success: true, message: 'Assignment updated successfully', data: updated });
+};

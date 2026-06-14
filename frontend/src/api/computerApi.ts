@@ -13,7 +13,8 @@ const makeBaseQuery = (path: string) => fetchBaseQuery({
 export interface Computer {
   id: string; computerType: string; cpuMake?: string; modelNumber?: string; serialNumber: string;
   poNumber?: string; poDate?: string; warrantyStart?: string; warrantyEnd?: string;
-  installationDate?: string; assetNumber?: string; ipAddress?: string; macAddress?: string;
+  installationDate?: string; assetNumber?: string; ipAddress?: string; hostName?: string;
+  macAddress?: string; issueDate?: string; issuePurpose?: string;
   location?: string; subLocation?: string; remarks?: string; status: string;
   }
 

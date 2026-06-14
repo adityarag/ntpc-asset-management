@@ -5,12 +5,15 @@ import {
 } from '@mui/material';
 import { FileDownload, Refresh } from '@mui/icons-material';
 import { useGetAssetSummaryQuery } from '../../api/assetReportApi';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../../app/store';
 
 export default function AssetReportPage() {
   const { data, isLoading, refetch } = useGetAssetSummaryQuery();
   const summary = data?.data?.summary || [];
   const grand = data?.data?.grandTotal;
   const employeeTotal = data?.data?.employeeTotal || 0;
+  const token = useSelector((s: RootState) => s.auth.token);
 
   return (
     <Box>
@@ -25,7 +28,7 @@ export default function AssetReportPage() {
           </Button>
           <Button
             variant="contained" color="primary" startIcon={<FileDownload />} size="small"
-            onClick={() => window.open('http://localhost:5000/api/reports/assets', '_blank')}
+            onClick={() => window.open(`http://localhost:5000/api/reports/assets?token=${token || ''}`, '_blank')}
           >
             Export Excel
           </Button>
@@ -36,10 +39,10 @@ export default function AssetReportPage() {
       {!isLoading && grand && (
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 2, mb: 3 }}>
           {[
-            { label: 'Total Assets', value: grand.total, color: '#1565C0', bg: '#E3F2FD' },
-            { label: 'Issued Assets', value: grand.issued, color: '#E65100', bg: '#FFF3E0' },
-            { label: 'Available Assets', value: grand.available, color: '#2E7D32', bg: '#E8F5E9' },
-            { label: 'Total Employees', value: employeeTotal, color: '#6A1B9A', bg: '#F3E5F5' },
+            { label: 'Total Assets', value: grand.total, color: '#003087', bg: '#E3F2FD' },
+            { label: 'Issued Assets', value: grand.issued, color: '#0056B3', bg: '#F5F8FF' },
+            { label: 'Available Assets', value: grand.available, color: '#1976D2', bg: '#E3F2FD' },
+            { label: 'Total Employees', value: employeeTotal, color: '#2196F3', bg: '#F5F8FF' },
           ].map((card) => (
             <Paper key={card.label} elevation={2} sx={{ p: 2.5, borderTop: `4px solid ${card.color}`, backgroundColor: card.bg }}>
               <Typography variant="h4" sx={{ fontWeight: 800, color: card.color, mb: 0.5 }}>{card.value}</Typography>
@@ -95,7 +98,7 @@ export default function AssetReportPage() {
                       <TableCell align="center">
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, justifyContent: 'center' }}>
                           <Box sx={{ width: 60, height: 6, backgroundColor: '#E0E0E0', borderRadius: 3 }}>
-                            <Box sx={{ width: `${utilization}%`, height: '100%', backgroundColor: utilization > 80 ? '#C62828' : utilization > 50 ? '#F57F17' : '#2E7D32', borderRadius: 3 }} />
+                            <Box sx={{ width: `${utilization}%`, height: '100%', backgroundColor: utilization > 80 ? '#003087' : utilization > 50 ? '#0056B3' : '#2196F3', borderRadius: 3 }} />
                           </Box>
                           <Typography variant="caption" sx={{ fontWeight: 600, minWidth: 35 }}>{utilization}%</Typography>
                         </Box>
@@ -110,12 +113,12 @@ export default function AssetReportPage() {
                     <TableRow>
                       <TableCell colSpan={6} sx={{ p: 0 }}><Divider /></TableCell>
                     </TableRow>
-                    <TableRow sx={{ backgroundColor: '#1565C0 !important' }}>
+                    <TableRow sx={{ backgroundColor: '#003087 !important' }}>
                       <TableCell sx={{ color: '#FFFFFF', fontWeight: 700 }}></TableCell>
                       <TableCell sx={{ color: '#FFFFFF', fontWeight: 700 }}>GRAND TOTAL</TableCell>
                       <TableCell align="center" sx={{ color: '#FFFFFF', fontWeight: 800, fontSize: '1rem' }}>{grand.total}</TableCell>
-                      <TableCell align="center" sx={{ color: '#FFCC02', fontWeight: 800, fontSize: '1rem' }}>{grand.issued}</TableCell>
-                      <TableCell align="center" sx={{ color: '#69F0AE', fontWeight: 800, fontSize: '1rem' }}>{grand.available}</TableCell>
+                      <TableCell align="center" sx={{ color: '#FFFFFF', fontWeight: 800, fontSize: '1rem' }}>{grand.issued}</TableCell>
+                      <TableCell align="center" sx={{ color: '#FFFFFF', fontWeight: 800, fontSize: '1rem' }}>{grand.available}</TableCell>
                       <TableCell align="center" sx={{ color: '#FFFFFF', fontWeight: 700 }}>
                         {grand.total > 0 ? Math.round((grand.issued / grand.total) * 100) : 0}%
                       </TableCell>

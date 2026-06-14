@@ -193,7 +193,10 @@ model Computer {
   installationDate DateTime?
   assetNumber      String?       @unique @db.VarChar(191)
   ipAddress        String?
+  hostName         String?
   macAddress       String?
+  issueDate        DateTime?
+  issuePurpose     String?
   location         LocationEnum  @default(PLANT_AREA)
   subLocation      String?       @db.VarChar(100)
   remarks          String?       @db.Text

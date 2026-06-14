@@ -1,4 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
+import { setupListeners } from '@reduxjs/toolkit/query';
 import { authApi } from '../api/authApi';
 import { employeeApi } from '../api/employeeApi';
 import { computerApi } from '../api/computerApi';
@@ -14,6 +15,11 @@ import { reportApi } from '../api/reportApi';
 import { assetReportApi } from '../api/assetReportApi';
 import { vendorApi } from '../api/vendorApi';
 import authReducer from './authSlice';
+
+export const allApis = [
+  authApi, employeeApi, computerApi, printerApi, networkApi, upsApi, cctvApi,
+  otherApi, issueApi, stockApi, sundryApi, reportApi, assetReportApi, vendorApi
+];
 
 export const store = configureStore({
   reducer: {
@@ -51,6 +57,8 @@ export const store = configureStore({
       vendorApi.middleware,
     ),
 });
+
+setupListeners(store.dispatch);
 
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;

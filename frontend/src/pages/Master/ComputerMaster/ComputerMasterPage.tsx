@@ -2,21 +2,42 @@ import { useState } from 'react';
 import AssetMasterForm from '../../../components/common/AssetMasterForm';
 import { useGetComputersQuery, useCreateComputerMutation, useUpdateComputerMutation, useDeleteComputerMutation } from '../../../api/computerApi';
 
-const FIELDS = [
-  { key: 'computerType', label: 'COMPUTER TYPE', type: 'select' as const, options: ['DESKTOP','LAPTOP','SERVER','WORKSTATION','ALL_IN_ONE','MINI_PC','OTHER'].map((v) => ({ value: v, label: v.replace('_', ' ') })), required: true },
-  { key: 'cpuMake', label: 'CPU MAKE' },
-  { key: 'modelNumber', label: 'MODEL NUMBER' },
-  { key: 'serialNumber', label: 'SERIAL NUMBER', required: true },
-  { key: 'poNumber', label: 'PO NUMBER' },
-  { key: 'poDate', label: 'PO DATE', type: 'date' as const },
-  { key: 'warrantyStart', label: 'WARRANTY START', type: 'date' as const },
-  { key: 'warrantyEnd', label: 'WARRANTY END', type: 'date' as const },
-  { key: 'installationDate', label: 'INSTALLATION DATE', type: 'date' as const },
-  { key: 'assetNumber', label: 'ASSET NUMBER' },
-  { key: 'ipAddress', label: 'IP ADDRESS', placeholder: 'e.g. 192.168.1.1' },
-  { key: 'macAddress', label: 'MAC ADDRESS' },
-  { key: 'remarks', label: 'REMARK' },
-];
+const getFields = (values: Record<string, unknown>) => {
+  const baseFields = [
+    { key: 'computerType', label: 'COMPUTER TYPE', type: 'select' as const, options: ['DESKTOP','LAPTOP','SERVER','WORKSTATION','ALL_IN_ONE','MINI_PC','OTHER'].map((v) => ({ value: v, label: v.replace('_', ' ') })), required: true },
+  ];
+
+  if (values.computerType === 'ALL_IN_ONE') {
+    return [
+      ...baseFields,
+      { key: 'cpuMake', label: 'MAKE' },
+      { key: 'modelNumber', label: 'MODEL' },
+      { key: 'assetNumber', label: 'IT ASSET NUMBER' },
+      { key: 'serialNumber', label: 'SERIAL NUMBER', required: true },
+      { key: 'hostName', label: 'HOSTNAME' },
+      { key: 'ipAddress', label: 'IP ADDRESS', placeholder: 'e.g. 192.168.1.1' },
+      { key: 'issueDate', label: 'DATE OF ISSUE', type: 'date' as const },
+      { key: 'issuePurpose', label: 'ISSUE PURPOSE' },
+      { key: 'remarks', label: 'REMARKS' },
+    ];
+  }
+
+  return [
+    ...baseFields,
+    { key: 'cpuMake', label: 'CPU MAKE' },
+    { key: 'modelNumber', label: 'MODEL NUMBER' },
+    { key: 'serialNumber', label: 'SERIAL NUMBER', required: true },
+    { key: 'poNumber', label: 'PO NUMBER' },
+    { key: 'poDate', label: 'PO DATE', type: 'date' as const },
+    { key: 'warrantyStart', label: 'WARRANTY START', type: 'date' as const },
+    { key: 'warrantyEnd', label: 'WARRANTY END', type: 'date' as const },
+    { key: 'installationDate', label: 'INSTALLATION DATE', type: 'date' as const },
+    { key: 'assetNumber', label: 'ASSET NUMBER' },
+    { key: 'ipAddress', label: 'IP ADDRESS', placeholder: 'e.g. 192.168.1.1' },
+    { key: 'macAddress', label: 'MAC ADDRESS' },
+    { key: 'remarks', label: 'REMARK' },
+  ];
+};
 
 const TABLE_COLS = [
   { key: 'computerType', label: 'Type', width: 110 },
@@ -40,7 +61,7 @@ export default function ComputerMasterPage() {
   return (
     <AssetMasterForm
       title="Computer Master Page..."
-      fields={FIELDS}
+      fields={getFields}
       tableColumns={TABLE_COLS}
       data={(data?.data || []) as unknown as Record<string, unknown>[]}
       total={data?.meta?.total || 0}

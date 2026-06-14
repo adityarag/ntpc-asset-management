@@ -57,31 +57,18 @@ export default function LoginPage() {
       {/* NTPC Logo */}
       <Box sx={{ textAlign: 'center' }}>
         <Box
+          component="img"
+          src="/ntpc_logo.png"
+          alt="NTPC Logo"
           sx={{
-            width: 80,
-            height: 80,
+            height: 60,
+            width: 'auto',
+            mb: 2,
             backgroundColor: '#FFFFFF',
-            borderRadius: 2,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            margin: '0 auto 12px',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.2)',
+            borderRadius: 1,
+            p: 0.5,
           }}
-        >
-          <Typography
-            sx={{
-              color: '#1565C0',
-              fontWeight: 900,
-              fontSize: '1rem',
-              lineHeight: 1.2,
-              textAlign: 'center',
-              fontFamily: 'serif',
-            }}
-          >
-            एनटीपीसी<br />NTPC
-          </Typography>
-        </Box>
+        />
         <Typography variant="h5" sx={{ color: '#FFFFFF', fontWeight: 700, letterSpacing: 1 }}>
           NTPC IT Asset Management
         </Typography>

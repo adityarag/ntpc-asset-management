@@ -12,7 +12,7 @@ const employeeSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   designation: z.string().optional(),
   contactNumber: z.string().optional(),
-  emailId: z.string().email().optional().or(z.literal('')),
+  emailId: z.string().email().optional().nullable().or(z.literal('')),
   raxNumber: z.string().optional(),
   location: z.enum(['PLANT_AREA', 'ADMIN_BUILDING', 'SERVICE_BUILDING', 'TOWNSHIP']).default('PLANT_AREA'),
   subLocation: z.string().max(100).optional().nullable(),
