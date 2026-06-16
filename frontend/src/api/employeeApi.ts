@@ -29,7 +29,11 @@ export const employeeApi = createApi({
     createEmployee: builder.mutation<{ success: boolean; data: Employee }, Partial<Employee>>({ query: (body) => ({ url: '/', method: 'POST', body }), invalidatesTags: ['Employee'] }),
     updateEmployee: builder.mutation<{ success: boolean; data: Employee }, { id: string } & Partial<Employee>>({ query: ({ id, ...body }) => ({ url: `/${id}`, method: 'PUT', body }), invalidatesTags: ['Employee'] }),
     deleteEmployee: builder.mutation<{ success: boolean }, string>({ query: (id) => ({ url: `/${id}`, method: 'DELETE' }), invalidatesTags: ['Employee'] }),
+    importEmployees: builder.mutation<{ success: boolean; message: string; data: any }, FormData>({
+      query: (body) => ({ url: '/import', method: 'POST', body }),
+      invalidatesTags: ['Employee'],
+    }),
   }),
 });
 
-export const { useGetEmployeesQuery, useGetEmployeeQuery, useCreateEmployeeMutation, useUpdateEmployeeMutation, useDeleteEmployeeMutation } = employeeApi;
+export const { useGetEmployeesQuery, useGetEmployeeQuery, useCreateEmployeeMutation, useUpdateEmployeeMutation, useDeleteEmployeeMutation, useImportEmployeesMutation } = employeeApi;

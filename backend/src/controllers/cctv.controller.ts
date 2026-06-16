@@ -30,7 +30,7 @@ const toDate = (val?: string | null) => (val ? new Date(val) : null);
 export const getCctvDevices = async (req: AuthRequest, res: Response): Promise<void> => {
   const { search, status, location, page = '1', limit = '50' } = req.query as Record<string, string>;
   const skip = (parseInt(page) - 1) * parseInt(limit);
-  const where = { isDeleted: false, ...(status && { status: status as never }), ...(location && { location: location as any }), ...(search && { OR: [{ serialNumber: { contains: search, mode: 'insensitive' as const } }, { make: { contains: search, mode: 'insensitive' as const } }, { modelNumber: { contains: search, mode: 'insensitive' as const } }] }) };
+  const where = { isDeleted: false, ...(status && { status: status as never }), ...(location && { location: location as any }), ...(search && { OR: [{ serialNumber: { contains: search } }, { make: { contains: search } }, { modelNumber: { contains: search } }] }) };
   const [data, total] = await Promise.all([
     prisma.cctvDevice.findMany({ where,  orderBy: { createdAt: 'desc' }, skip, take: parseInt(limit) }),
     prisma.cctvDevice.count({ where }),
@@ -74,7 +74,7 @@ export const importCctvDevices = async (req: AuthRequest, res: Response): Promis
   let imported = 0; const errors: string[] = [];
   for (const row of rows) {
     try {
-      await prisma.cctvDevice.create({ data: { serialNumber: String(row['Serial Number'] || ''), make: String(row['Make'] || ''), modelNumber: String(row['Model Number'] || '') } as never });
+      await prisma.cctvDevice.create({ data: { cctvType: (String(row['CCTV Type'] || 'IP_CAMERA').toUpperCase().replace(/\s+/g, '_') as never) || 'IP_CAMERA', serialNumber: String(row['Serial Number'] || ''), make: String(row['Make'] || ''), modelNumber: String(row['Model Number'] || '') } as never });
       imported++;
     } catch (err) { errors.push(`Row ${imported + errors.length + 2}: ${(err as Error).message}`); }
   }

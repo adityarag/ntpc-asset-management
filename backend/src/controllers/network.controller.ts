@@ -30,7 +30,7 @@ const toDate = (val?: string | null) => (val ? new Date(val) : null);
 export const getNetworkDevices = async (req: AuthRequest, res: Response): Promise<void> => {
   const { search, status, location, page = '1', limit = '50' } = req.query as Record<string, string>;
   const skip = (parseInt(page) - 1) * parseInt(limit);
-  const where = { isDeleted: false, ...(status && { status: status as never }), ...(location && { location: location as any }), ...(search && { OR: [{ serialNumber: { contains: search, mode: 'insensitive' as const } }, { companyMake: { contains: search, mode: 'insensitive' as const } }, { modelNumber: { contains: search, mode: 'insensitive' as const } }] }) };
+  const where = { isDeleted: false, ...(status && { status: status as never }), ...(location && { location: location as any }), ...(search && { OR: [{ serialNumber: { contains: search } }, { companyMake: { contains: search } }, { modelNumber: { contains: search } }] }) };
   const [data, total] = await Promise.all([
     prisma.networkDevice.findMany({ where,  orderBy: { createdAt: 'desc' }, skip, take: parseInt(limit) }),
     prisma.networkDevice.count({ where }),
@@ -74,7 +74,7 @@ export const importNetworkDevices = async (req: AuthRequest, res: Response): Pro
   let imported = 0; const errors: string[] = [];
   for (const row of rows) {
     try {
-      await prisma.networkDevice.create({ data: { serialNumber: String(row['Serial Number'] || ''), companyMake: String(row['Company Make'] || ''), modelNumber: String(row['Model Number'] || ''), assetNumber: String(row['Asset Number'] || '') || null } as never });
+      await prisma.networkDevice.create({ data: { componentType: (String(row['Component Type'] || 'SWITCH').toUpperCase().replace(/\s+/g, '_') as never) || 'SWITCH', serialNumber: String(row['Serial Number'] || ''), companyMake: String(row['Company Make'] || ''), modelNumber: String(row['Model Number'] || ''), assetNumber: String(row['Asset Number'] || '') || null } as never });
       imported++;
     } catch (err) { errors.push(`Row ${imported + errors.length + 2}: ${(err as Error).message}`); }
   }

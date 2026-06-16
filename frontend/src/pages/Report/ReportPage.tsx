@@ -4,11 +4,12 @@ import {
   TableRow, TableCell, TableContainer, Chip, TextField, Divider,
   Dialog, DialogTitle, DialogContent, DialogActions, IconButton, Tooltip, MenuItem,
 } from '@mui/material';
-import { FileDownload, Edit } from '@mui/icons-material';
+import { Edit, FileDownload, History as HistoryIcon } from '@mui/icons-material';
 import { useGetIssuesQuery, useUpdateAssignmentMutation, IssueRecord } from '../../api/issueApi';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../../app/store';
 import { useSnackbar } from 'notistack';
+import AssetHistoryDialog from '../../components/common/AssetHistoryDialog';
 
 const ASSET_TYPES = ['COMPUTER', 'PRINTER', 'NETWORK', 'UPS', 'CCTV', 'OTHER'];
 const LOCATION_OPTIONS = [
@@ -35,6 +36,7 @@ export default function ReportPage() {
   const [updateAssignment, { isLoading: isUpdating }] = useUpdateAssignmentMutation();
 
   const [editRecord, setEditRecord] = useState<IssueRecord | null>(null);
+  const [historyDialog, setHistoryDialog] = useState<{ open: boolean; assetType: string; assetId: string }>({ open: false, assetType: '', assetId: '' });
   const [formValues, setFormValues] = useState({
     location: 'PLANT_AREA',
     subLocation: '',
@@ -90,6 +92,10 @@ export default function ReportPage() {
       row['computer'] || row['printer'] || row['networkDevice'] ||
       row['upsDevice'] || row['cctvDevice'] || row['otherComponent'];
     return (asset as { assetNumber?: string })?.assetNumber || '-';
+  };
+
+  const getAssetId = (row: Record<string, unknown>) => {
+    return row['computerId'] || row['printerId'] || row['networkDeviceId'] || row['upsDeviceId'] || row['cctvDeviceId'] || row['otherComponentId'] || '';
   };
 
   const downloadFile = async (url: string, filename: string) => {
@@ -229,7 +235,7 @@ export default function ReportPage() {
                 <TableCell>Issue Date</TableCell>
                 <TableCell>Return Date</TableCell>
                 <TableCell>Status</TableCell>
-                <TableCell align="center" sx={{ width: 80 }}>Action</TableCell>
+                <TableCell align="center" sx={{ width: 120 }}>Action</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -272,7 +278,12 @@ export default function ReportPage() {
                           }}
                         />
                       </TableCell>
-                      <TableCell align="center">
+                      <TableCell align="center" sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
+                        <Tooltip title="View History">
+                          <IconButton size="small" onClick={() => setHistoryDialog({ open: true, assetType: String(r['assetType']), assetId: String(getAssetId(r)) })}>
+                            <HistoryIcon fontSize="small" color="primary" />
+                          </IconButton>
+                        </Tooltip>
                         <Button variant="outlined" size="small" onClick={() => handleEditClick(row as unknown as IssueRecord)} startIcon={<Edit />} sx={{ textTransform: 'none', minWidth: '60px', color: '#0056B3', borderColor: '#0056B3' }}>
                           Edit
                         </Button>
@@ -358,6 +369,13 @@ export default function ReportPage() {
           </Button>
         </DialogActions>
       </Dialog>
+      
+      <AssetHistoryDialog
+        open={historyDialog.open}
+        onClose={() => setHistoryDialog({ open: false, assetType: '', assetId: '' })}
+        assetType={historyDialog.assetType}
+        assetId={historyDialog.assetId}
+      />
     </Box>
   );
 }

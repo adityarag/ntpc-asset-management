@@ -5,7 +5,7 @@ import {
   IconButton, Dialog, DialogTitle, DialogContent, DialogActions,
   Alert, Chip, Pagination, InputAdornment, Tooltip, Divider,
 } from '@mui/material';
-import { Edit, Delete, Search, FileUpload, FileDownload } from '@mui/icons-material';
+import { Edit, Delete, Search, FileUpload, FileDownload, History as HistoryIcon } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
 
 const LOCATION_OPTIONS = [
@@ -38,15 +38,17 @@ interface AssetMasterFormProps {
   onCreate: (values: Record<string, unknown>) => Promise<void>;
   onUpdate: (id: string, values: Record<string, unknown>) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
-  onImport?: (file: File) => void;
+  onImport?: (file: File) => Promise<void>;
   onExport?: () => void;
+  onDownloadFormat?: () => void;
+  onViewHistory?: (row: Record<string, unknown>) => void;
   extraActions?: (row: Record<string, unknown>) => React.ReactNode;
 }
 
 export default function AssetMasterForm({
   title, fields, tableColumns, data, total, isLoading,
   page, onPageChange, onSearch, onCreate, onUpdate, onDelete,
-  onImport, onExport, extraActions,
+  onImport, onExport, onDownloadFormat, onViewHistory, extraActions,
 }: AssetMasterFormProps) {
   const [formValues, setFormValues] = useState<Record<string, unknown>>({});
   const [editId, setEditId] = useState<string | null>(null);
@@ -116,7 +118,6 @@ export default function AssetMasterForm({
     }
   };
 
-  const hasLocationField = resolvedFields.some((f) => f.key === 'location');
   const totalPages = Math.ceil(total / 50);
 
   return (
@@ -174,18 +175,7 @@ export default function AssetMasterForm({
             </>
           ))}
 
-          {/* Location field */}
-          {hasLocationField && (
-            <>
-              <Typography variant="body2" sx={{ fontWeight: 600, color: '#424242', textAlign: 'right', pr: 1 }}>LOCATION :</Typography>
-              <TextField select fullWidth size="small" value={(formValues['location'] as string) || ''} onChange={(e) => handleChange('location', e.target.value)} SelectProps={{ native: true }}>
-                <option value="">-- Choose Location --</option>
-                {LOCATION_OPTIONS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
-              </TextField>
-              <Typography variant="body2" sx={{ fontWeight: 600, color: '#424242', textAlign: 'right', pr: 1 }}>SUB-LOCATION :</Typography>
-              <TextField fullWidth size="small" placeholder="Enter sub-location" value={(formValues['subLocation'] as string) || ''} onChange={(e) => handleChange('subLocation', e.target.value)} />
-            </>
-          )}
+
         </Box>
 
         <Box sx={{ mt: 2.5, display: 'flex', gap: 2, ml: '220px' }}>
@@ -205,11 +195,23 @@ export default function AssetMasterForm({
         <Box sx={{ display: 'flex', gap: 2, mb: 2, alignItems: 'center' }}>
           <Button variant="outlined" component="label" startIcon={<FileUpload />} size="small">
             Import Excel
-            <input hidden type="file" accept=".xlsx,.xls" onChange={(e) => e.target.files?.[0] && onImport(e.target.files[0])} />
+            <input
+              hidden
+              type="file"
+              accept=".xlsx,.xls"
+              onChange={(e) => {
+                if (e.target.files?.[0]) {
+                  onImport(e.target.files[0]);
+                  e.target.value = ''; // Reset so the same file can be imported again
+                }
+              }}
+            />
           </Button>
-          <Button variant="text" size="small" sx={{ color: '#1565C0', textDecoration: 'underline' }}>
-            Download Format
-          </Button>
+          {onDownloadFormat && (
+            <Button variant="text" size="small" sx={{ color: '#1565C0', textDecoration: 'underline' }} onClick={onDownloadFormat}>
+              Download Format
+            </Button>
+          )}
         </Box>
       )}
 
@@ -277,7 +279,14 @@ export default function AssetMasterForm({
                     ))}
                     <TableCell align="center">
                       {extraActions?.(row)}
-                      <Button variant="outlined" size="small" onClick={() => handleEdit(row)} startIcon={<Edit />} sx={{ textTransform: 'none', minWidth: '60px', color: '#1565C0', borderColor: '#1565C0' }}>
+                      {onViewHistory && (
+                        <Tooltip title="View History">
+                          <IconButton size="small" onClick={() => onViewHistory(row)}>
+                            <HistoryIcon fontSize="small" color="primary" />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                      <Button variant="outlined" size="small" onClick={() => handleEdit(row)} startIcon={<Edit />} sx={{ textTransform: 'none', minWidth: '60px', color: '#1565C0', borderColor: '#1565C0', ml: 1 }}>
                         Edit
                       </Button>
                       <Tooltip title="Delete">

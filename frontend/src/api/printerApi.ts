@@ -10,6 +10,7 @@ export const printerApi = createApi({ reducerPath: 'printerApi', baseQuery: bq('
     createPrinter: b.mutation<{ success: boolean; data: Printer }, Partial<Printer>>({ query: (body) => ({ url: '/', method: 'POST', body }), invalidatesTags: ['Printer'] }),
     updatePrinter: b.mutation<{ success: boolean; data: Printer }, { id: string } & Partial<Printer>>({ query: ({ id, ...body }) => ({ url: `/${id}`, method: 'PUT', body }), invalidatesTags: ['Printer'] }),
     deletePrinter: b.mutation<{ success: boolean }, string>({ query: (id) => ({ url: `/${id}`, method: 'DELETE' }), invalidatesTags: ['Printer'] }),
+    importPrinters: b.mutation<{ success: boolean; message: string; data: any }, FormData>({ query: (body) => ({ url: '/import', method: 'POST', body }), invalidatesTags: ['Printer'] }),
   }),
 });
-export const { useGetPrintersQuery, useCreatePrinterMutation, useUpdatePrinterMutation, useDeletePrinterMutation } = printerApi;
+export const { useGetPrintersQuery, useCreatePrinterMutation, useUpdatePrinterMutation, useDeletePrinterMutation, useImportPrintersMutation } = printerApi;

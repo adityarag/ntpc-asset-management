@@ -24,7 +24,7 @@ export const getStockEntries = async (req: AuthRequest, res: Response): Promise<
   const skip = (parseInt(page) - 1) * parseInt(limit);
   const where = {
     isDeleted: false,
-    ...(search && { OR: [{ description: { contains: search, mode: 'insensitive' as const } }, { billNumber: { contains: search, mode: 'insensitive' as const } }, { vendorName: { contains: search, mode: 'insensitive' as const } }] }),
+    ...(search && { OR: [{ description: { contains: search } }, { billNumber: { contains: search } }, { vendorName: { contains: search } }] }),
   };
   const [data, total] = await Promise.all([
     prisma.stockEntry.findMany({ where, include: { vendor: { select: { name: true } } }, orderBy: { createdAt: 'desc' }, skip, take: parseInt(limit) }),

@@ -38,11 +38,10 @@ export default function SundryPurchasePage() {
   const handleChange = (key: keyof SundryPurchase, value: string | number) => {
     setForm((prev) => {
       const updated = { ...prev, [key]: value };
-      if (key === 'quantity' || key === 'rate') {
-        const qty = key === 'quantity' ? Number(value) : Number(prev.quantity) || 0;
+      if (key === 'rate' || key === 'amount') {
         const rate = key === 'rate' ? Number(value) : Number(prev.rate) || 0;
-        updated.amount = qty * rate;
-        updated.totalAmount = qty * rate;
+        const amt = key === 'amount' ? Number(value) : Number(prev.amount) || 0;
+        updated.totalAmount = rate + amt;
       }
       return updated;
     });
@@ -113,7 +112,7 @@ export default function SundryPurchasePage() {
         <Typography variant="h4" sx={{ fontWeight: 700 }}>Sundry Purchase Page...</Typography>
         <Button
           variant="outlined" startIcon={<FileDownload />} size="small"
-          onClick={() => window.open('http://localhost:5000/api/sundry/export', '_blank')}
+          onClick={() => window.open(`http://localhost:5000/api/sundry/export?token=${localStorage.getItem('ntpc_token')}`, '_blank')}
         >
           Export Excel
         </Button>

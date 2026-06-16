@@ -35,10 +35,10 @@ export const getPrinters = async (req: AuthRequest, res: Response): Promise<void
     ...(status && { status: status as never }),
     ...(location && { location: location as any }),
     ...(search && { OR: [
-      { serialNumber: { contains: search, mode: 'insensitive' as const } },
-      { make: { contains: search, mode: 'insensitive' as const } },
-      { modelNumber: { contains: search, mode: 'insensitive' as const } },
-      { assetNumber: { contains: search, mode: 'insensitive' as const } },
+      { serialNumber: { contains: search } },
+      { make: { contains: search } },
+      { modelNumber: { contains: search } },
+      { assetNumber: { contains: search } },
     ]}),
   };
   const [data, total] = await Promise.all([
@@ -85,7 +85,7 @@ export const importPrinters = async (req: AuthRequest, res: Response): Promise<v
   let imported = 0; const errors: string[] = [];
   for (const row of rows) {
     try {
-      await prisma.printer.create({ data: { serialNumber: String(row['Serial Number'] || ''), make: String(row['Make'] || ''), modelNumber: String(row['Model Number'] || ''), poNumber: String(row['PO Number'] || ''), assetNumber: String(row['Asset Number'] || '') || null, ipAddress: String(row['IP Address'] || ''), remarks: String(row['Remarks'] || '') } as never });
+      await prisma.printer.create({ data: { printerType: (String(row['Printer Type'] || 'LASER').toUpperCase().replace(/\s+/g, '_') as never) || 'LASER', serialNumber: String(row['Serial Number'] || ''), make: String(row['Make'] || ''), modelNumber: String(row['Model Number'] || ''), poNumber: String(row['PO Number'] || ''), assetNumber: String(row['Asset Number'] || '') || null, ipAddress: String(row['IP Address'] || ''), remarks: String(row['Remarks'] || '') } as never });
       imported++;
     } catch (err) { errors.push(`Row ${imported + errors.length + 2}: ${(err as Error).message}`); }
   }

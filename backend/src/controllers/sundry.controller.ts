@@ -23,7 +23,7 @@ const sundrySchema = z.object({
 export const getSundryPurchases = async (req: AuthRequest, res: Response): Promise<void> => {
   const { search, page = '1', limit = '50' } = req.query as Record<string, string>;
   const skip = (parseInt(page) - 1) * parseInt(limit);
-  const where = { isDeleted: false, ...(search && { OR: [{ description: { contains: search, mode: 'insensitive' as const } }, { billNumber: { contains: search, mode: 'insensitive' as const } }] }) };
+  const where = { isDeleted: false, ...(search && { OR: [{ description: { contains: search } }, { billNumber: { contains: search } }] }) };
   const [data, total] = await Promise.all([
     prisma.sundryPurchase.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take: parseInt(limit) }),
     prisma.sundryPurchase.count({ where }),

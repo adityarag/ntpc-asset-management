@@ -9,6 +9,7 @@ export const networkApi = createApi({ reducerPath: 'networkApi', baseQuery: bq('
     createNetworkDevice: b.mutation<{ success: boolean; data: NetworkDevice }, Partial<NetworkDevice>>({ query: (body) => ({ url: '/', method: 'POST', body }), invalidatesTags: ['Network'] }),
     updateNetworkDevice: b.mutation<{ success: boolean; data: NetworkDevice }, { id: string } & Partial<NetworkDevice>>({ query: ({ id, ...body }) => ({ url: `/${id}`, method: 'PUT', body }), invalidatesTags: ['Network'] }),
     deleteNetworkDevice: b.mutation<{ success: boolean }, string>({ query: (id) => ({ url: `/${id}`, method: 'DELETE' }), invalidatesTags: ['Network'] }),
+    importNetworkDevices: b.mutation<{ success: boolean; message: string; data: any }, FormData>({ query: (body) => ({ url: '/import', method: 'POST', body }), invalidatesTags: ['Network'] }),
   }),
 });
-export const { useGetNetworkDevicesQuery, useCreateNetworkDeviceMutation, useUpdateNetworkDeviceMutation, useDeleteNetworkDeviceMutation } = networkApi;
+export const { useGetNetworkDevicesQuery, useCreateNetworkDeviceMutation, useUpdateNetworkDeviceMutation, useDeleteNetworkDeviceMutation, useImportNetworkDevicesMutation } = networkApi;

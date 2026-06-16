@@ -9,6 +9,7 @@ export const cctvApi = createApi({ reducerPath: 'cctvApi', baseQuery: bq('cctv')
     createCctvDevice: b.mutation<{ success: boolean; data: CctvDevice }, Partial<CctvDevice>>({ query: (body) => ({ url: '/', method: 'POST', body }), invalidatesTags: ['CCTV'] }),
     updateCctvDevice: b.mutation<{ success: boolean; data: CctvDevice }, { id: string } & Partial<CctvDevice>>({ query: ({ id, ...body }) => ({ url: `/${id}`, method: 'PUT', body }), invalidatesTags: ['CCTV'] }),
     deleteCctvDevice: b.mutation<{ success: boolean }, string>({ query: (id) => ({ url: `/${id}`, method: 'DELETE' }), invalidatesTags: ['CCTV'] }),
+    importCctvDevices: b.mutation<{ success: boolean; message: string; data: any }, FormData>({ query: (body) => ({ url: '/import', method: 'POST', body }), invalidatesTags: ['CCTV'] }),
   }),
 });
-export const { useGetCctvDevicesQuery, useCreateCctvDeviceMutation, useUpdateCctvDeviceMutation, useDeleteCctvDeviceMutation } = cctvApi;
+export const { useGetCctvDevicesQuery, useCreateCctvDeviceMutation, useUpdateCctvDeviceMutation, useDeleteCctvDeviceMutation, useImportCctvDevicesMutation } = cctvApi;

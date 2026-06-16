@@ -28,7 +28,8 @@ export const computerApi = createApi({
     createComputer: builder.mutation<{ success: boolean; data: Computer }, Partial<Computer>>({ query: (body) => ({ url: '/', method: 'POST', body }), invalidatesTags: ['Computer'] }),
     updateComputer: builder.mutation<{ success: boolean; data: Computer }, { id: string } & Partial<Computer>>({ query: ({ id, ...body }) => ({ url: `/${id}`, method: 'PUT', body }), invalidatesTags: ['Computer'] }),
     deleteComputer: builder.mutation<{ success: boolean }, string>({ query: (id) => ({ url: `/${id}`, method: 'DELETE' }), invalidatesTags: ['Computer'] }),
+    importComputers: builder.mutation<{ success: boolean; message: string; data: any }, FormData>({ query: (body) => ({ url: '/import', method: 'POST', body }), invalidatesTags: ['Computer'] }),
   }),
 });
 
-export const { useGetComputersQuery, useGetComputerQuery, useCreateComputerMutation, useUpdateComputerMutation, useDeleteComputerMutation } = computerApi;
+export const { useGetComputersQuery, useGetComputerQuery, useCreateComputerMutation, useUpdateComputerMutation, useDeleteComputerMutation, useImportComputersMutation } = computerApi;

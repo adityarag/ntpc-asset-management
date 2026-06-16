@@ -38,12 +38,11 @@ export default function StockRegPage() {
   const handleChange = (key: keyof StockEntry, value: string | number) => {
     setForm((prev) => {
       const updated = { ...prev, [key]: value };
-      // Auto-calculate amount = quantity * rate
-      if (key === 'quantity' || key === 'rate') {
-        const qty = key === 'quantity' ? Number(value) : Number(prev.quantity) || 0;
+      // User request: Total Amount = Rate + Amount
+      if (key === 'rate' || key === 'amount') {
         const rate = key === 'rate' ? Number(value) : Number(prev.rate) || 0;
-        updated.amount = qty * rate;
-        updated.totalAmount = qty * rate;
+        const amt = key === 'amount' ? Number(value) : Number(prev.amount) || 0;
+        updated.totalAmount = rate + amt;
       }
       return updated;
     });
@@ -93,6 +92,21 @@ export default function StockRegPage() {
     finally { setDeleteDialog(null); }
   };
 
+  const handleExport = async () => {
+    try {
+      const token = localStorage.getItem('ntpc_token');
+      const res = await fetch('http://localhost:5000/api/stock/export', { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error('Export failed');
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'stock_register.xlsx';
+      a.click();
+      window.URL.revokeObjectURL(url);
+    } catch (err) { enqueueSnackbar('Export failed', { variant: 'error' }); }
+  };
+
   const fields = [
     { key: 'description', label: 'DESCRIPTION', required: true },
     { key: 'vendorName', label: 'VENDOR NAME' },
@@ -111,7 +125,7 @@ export default function StockRegPage() {
         <Typography variant="h4" sx={{ fontWeight: 700 }}>Stock Register Page...</Typography>
         <Button
           variant="outlined" startIcon={<FileDownload />} size="small"
-          onClick={() => window.open('http://localhost:5000/api/stock/export', '_blank')}
+          onClick={handleExport}
         >
           Export Excel
         </Button>

@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import AssetMasterForm from '../../../components/common/AssetMasterForm';
-import { useGetComputersQuery, useCreateComputerMutation, useUpdateComputerMutation, useDeleteComputerMutation } from '../../../api/computerApi';
+import { useGetComputersQuery, useCreateComputerMutation, useUpdateComputerMutation, useDeleteComputerMutation, useImportComputersMutation } from '../../../api/computerApi';
+import * as XLSX from 'xlsx';
+import { useSnackbar } from 'notistack';
+import AssetHistoryDialog from '../../../components/common/AssetHistoryDialog';
 
 const getFields = (values: Record<string, unknown>) => {
   const baseFields = [
@@ -22,9 +25,11 @@ const getFields = (values: Record<string, unknown>) => {
     ];
   }
 
+  const hideCpuMakeAndMac = ['LAPTOP', 'SERVER', 'WORKSTATION', 'OTHER'].includes(values.computerType as string);
+
   return [
     ...baseFields,
-    { key: 'cpuMake', label: 'CPU MAKE' },
+    ...(hideCpuMakeAndMac ? [] : [{ key: 'cpuMake', label: 'CPU MAKE' }]),
     { key: 'modelNumber', label: 'MODEL NUMBER' },
     { key: 'serialNumber', label: 'SERIAL NUMBER', required: true },
     { key: 'poNumber', label: 'PO NUMBER' },
@@ -34,7 +39,7 @@ const getFields = (values: Record<string, unknown>) => {
     { key: 'installationDate', label: 'INSTALLATION DATE', type: 'date' as const },
     { key: 'assetNumber', label: 'ASSET NUMBER' },
     { key: 'ipAddress', label: 'IP ADDRESS', placeholder: 'e.g. 192.168.1.1' },
-    { key: 'macAddress', label: 'MAC ADDRESS' },
+    ...(hideCpuMakeAndMac ? [] : [{ key: 'macAddress', label: 'MAC ADDRESS' }]),
     { key: 'remarks', label: 'REMARK' },
   ];
 };
@@ -57,8 +62,36 @@ export default function ComputerMasterPage() {
   const [createComputer] = useCreateComputerMutation();
   const [updateComputer] = useUpdateComputerMutation();
   const [deleteComputer] = useDeleteComputerMutation();
+  const [importComputers] = useImportComputersMutation();
+  const { enqueueSnackbar } = useSnackbar();
+  
+  const [historyDialog, setHistoryDialog] = useState<{ open: boolean; id: string }>({ open: false, id: '' });
+
+  const handleDownloadFormat = () => {
+    const ws = XLSX.utils.json_to_sheet([{ 'Computer Type': '', 'CPU Make': '', 'Model Number': '', 'Serial Number': '', 'PO Number': '', 'Asset Number': '', 'IP Address': '', 'MAC Address': '', 'Remarks': '' }]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Format');
+    XLSX.writeFile(wb, 'Computer_Import_Format.xlsx');
+  };
+
+  const handleImport = async (file: File) => {
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await importComputers(fd).unwrap();
+      if (res.data?.errors && res.data.errors.length > 0) {
+        enqueueSnackbar(`${res.data.imported} imported, ${res.data.errors.length} failed. First error: ${res.data.errors[0]}`, { variant: 'warning', autoHideDuration: 6000 });
+      } else {
+        enqueueSnackbar(res.message || 'Imported successfully', { variant: 'success' });
+      }
+      refetch();
+    } catch (err: any) {
+      enqueueSnackbar(err?.data?.message || 'Import failed', { variant: 'error' });
+    }
+  };
 
   return (
+    <>
     <AssetMasterForm
       title="Computer Master Page..."
       fields={getFields}
@@ -72,8 +105,17 @@ export default function ComputerMasterPage() {
       onCreate={async (vals) => { await createComputer(vals as never).unwrap(); refetch(); }}
       onUpdate={async (id, vals) => { await updateComputer({ id, ...vals } as never).unwrap(); refetch(); }}
       onDelete={async (id) => { await deleteComputer(id).unwrap(); refetch(); }}
-      onImport={() => {}}
-      onExport={() => { window.open('http://localhost:5000/api/computers/export', '_blank'); }}
+      onImport={handleImport}
+      onDownloadFormat={handleDownloadFormat}
+      onExport={() => { window.open(`http://localhost:5000/api/computers/export?token=${localStorage.getItem('ntpc_token')}`, '_blank'); }}
+      onViewHistory={(row) => setHistoryDialog({ open: true, id: row['id'] as string })}
     />
+    <AssetHistoryDialog
+      open={historyDialog.open}
+      onClose={() => setHistoryDialog({ open: false, id: '' })}
+      assetType="COMPUTER"
+      assetId={historyDialog.id}
+    />
+    </>
   );
 }

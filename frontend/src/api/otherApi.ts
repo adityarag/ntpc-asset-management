@@ -9,6 +9,7 @@ export const otherApi = createApi({ reducerPath: 'otherApi', baseQuery: bq('othe
     createOtherComponent: b.mutation<{ success: boolean; data: OtherComponent }, Partial<OtherComponent>>({ query: (body) => ({ url: '/', method: 'POST', body }), invalidatesTags: ['Other'] }),
     updateOtherComponent: b.mutation<{ success: boolean; data: OtherComponent }, { id: string } & Partial<OtherComponent>>({ query: ({ id, ...body }) => ({ url: `/${id}`, method: 'PUT', body }), invalidatesTags: ['Other'] }),
     deleteOtherComponent: b.mutation<{ success: boolean }, string>({ query: (id) => ({ url: `/${id}`, method: 'DELETE' }), invalidatesTags: ['Other'] }),
+    importOtherComponents: b.mutation<{ success: boolean; message: string; data: any }, FormData>({ query: (body) => ({ url: '/import', method: 'POST', body }), invalidatesTags: ['Other'] }),
   }),
 });
-export const { useGetOtherComponentsQuery, useCreateOtherComponentMutation, useUpdateOtherComponentMutation, useDeleteOtherComponentMutation } = otherApi;
+export const { useGetOtherComponentsQuery, useCreateOtherComponentMutation, useUpdateOtherComponentMutation, useDeleteOtherComponentMutation, useImportOtherComponentsMutation } = otherApi;

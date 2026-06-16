@@ -112,6 +112,12 @@ app.use(errorHandler);
 const bootstrap = async (): Promise<void> => {
   await connectDatabase();
 
+  try {
+    const dbUrl = process.env.DATABASE_URL || 'Not Set';
+    const cleanUrl = dbUrl.replace(/:[^:@]+@/, ':****@');
+    logger.info(`🗄️  Database configured to: ${cleanUrl}`);
+  } catch (err) {}
+
   app.listen(config.port, () => {
     logger.info(`🚀 NTPC Asset Management Server running on port ${config.port}`);
     logger.info(`📊 Environment: ${config.nodeEnv}`);

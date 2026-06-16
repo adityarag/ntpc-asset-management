@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import AssetMasterForm from '../../../components/common/AssetMasterForm';
-import { useGetEmployeesQuery, useCreateEmployeeMutation, useUpdateEmployeeMutation, useDeleteEmployeeMutation } from '../../../api/employeeApi';
+import { useGetEmployeesQuery, useCreateEmployeeMutation, useUpdateEmployeeMutation, useDeleteEmployeeMutation, useImportEmployeesMutation } from '../../../api/employeeApi';
+import * as XLSX from 'xlsx';
+import { useSnackbar } from 'notistack';
 
 const FIELDS = [
   { key: 'name', label: 'NAME', required: true },
@@ -9,6 +11,8 @@ const FIELDS = [
   { key: 'contactNumber', label: 'CONTACT NUMBER' },
   { key: 'emailId', label: 'EMAIL ID', type: 'email' as const },
   { key: 'raxNumber', label: 'RAX NO.' },
+  { key: 'location', label: 'LOCATION', type: 'select' as const, options: [{ value: 'PLANT_AREA', label: 'Plant Area' }, { value: 'ADMIN_BUILDING', label: 'Admin Building' }, { value: 'SERVICE_BUILDING', label: 'Service Building' }, { value: 'TOWNSHIP', label: 'Township' }] },
+  { key: 'subLocation', label: 'SUB LOCATION' },
   { key: 'remarks', label: 'REMARK' },
 ];
 
@@ -27,6 +31,31 @@ export default function EmployeeMasterPage() {
   const [createEmployee] = useCreateEmployeeMutation();
   const [updateEmployee] = useUpdateEmployeeMutation();
   const [deleteEmployee] = useDeleteEmployeeMutation();
+  const [importEmployees] = useImportEmployeesMutation();
+  const { enqueueSnackbar } = useSnackbar();
+
+  const handleDownloadFormat = () => {
+    const ws = XLSX.utils.json_to_sheet([{ 'Employee ID': '', 'Name': '', 'Designation': '', 'Location': '', 'Sub Location': '', 'Contact Number': '', 'Email ID': '', 'RAX No': '', 'Remarks': '' }]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Format');
+    XLSX.writeFile(wb, 'Employee_Import_Format.xlsx');
+  };
+
+  const handleImport = async (file: File) => {
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await importEmployees(fd).unwrap();
+      if (res.data?.errors && res.data.errors.length > 0) {
+        enqueueSnackbar(`${res.data.imported} imported, ${res.data.errors.length} failed. First error: ${res.data.errors[0]}`, { variant: 'warning', autoHideDuration: 6000 });
+      } else {
+        enqueueSnackbar(res.message || 'Imported successfully', { variant: 'success' });
+      }
+      refetch();
+    } catch (err: any) {
+      enqueueSnackbar(err?.data?.message || 'Import failed', { variant: 'error' });
+    }
+  };
 
   return (
     <AssetMasterForm
@@ -42,7 +71,8 @@ export default function EmployeeMasterPage() {
       onCreate={async (vals) => { await createEmployee(vals as never).unwrap(); refetch(); }}
       onUpdate={async (id, vals) => { await updateEmployee({ id, ...vals } as never).unwrap(); refetch(); }}
       onDelete={async (id) => { await deleteEmployee(id).unwrap(); refetch(); }}
-      onImport={() => {}}
+      onImport={handleImport}
+      onDownloadFormat={handleDownloadFormat}
     />
   );
 }

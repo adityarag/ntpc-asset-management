@@ -30,7 +30,7 @@ const toDate = (val?: string | null) => (val ? new Date(val) : null);
 export const getUpsDevices = async (req: AuthRequest, res: Response): Promise<void> => {
   const { search, status, location, page = '1', limit = '50' } = req.query as Record<string, string>;
   const skip = (parseInt(page) - 1) * parseInt(limit);
-  const where = { isDeleted: false, ...(status && { status: status as never }), ...(location && { location: location as any }), ...(search && { OR: [{ serialNumber: { contains: search, mode: 'insensitive' as const } }, { make: { contains: search, mode: 'insensitive' as const } }, { modelNumber: { contains: search, mode: 'insensitive' as const } }] }) };
+  const where = { isDeleted: false, ...(status && { status: status as never }), ...(location && { location: location as any }), ...(search && { OR: [{ serialNumber: { contains: search } }, { make: { contains: search } }, { modelNumber: { contains: search } }] }) };
   const [data, total] = await Promise.all([
     prisma.upsDevice.findMany({ where,  orderBy: { createdAt: 'desc' }, skip, take: parseInt(limit) }),
     prisma.upsDevice.count({ where }),

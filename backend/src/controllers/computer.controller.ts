@@ -41,11 +41,11 @@ export const getComputers = async (req: AuthRequest, res: Response): Promise<voi
     ...(location && { location: location as any }),
     ...(search && {
       OR: [
-        { serialNumber: { contains: search, mode: 'insensitive' as const } },
-        { assetNumber: { contains: search, mode: 'insensitive' as const } },
-        { cpuMake: { contains: search, mode: 'insensitive' as const } },
-        { modelNumber: { contains: search, mode: 'insensitive' as const } },
-        { ipAddress: { contains: search, mode: 'insensitive' as const } },
+        { serialNumber: { contains: search } },
+        { assetNumber: { contains: search } },
+        { cpuMake: { contains: search } },
+        { modelNumber: { contains: search } },
+        { ipAddress: { contains: search } },
       ],
     }),
   };
@@ -86,6 +86,16 @@ export const createComputer = async (req: AuthRequest, res: Response): Promise<v
       assetNumber: body.assetNumber || null,
     } as never,
   });
+  await prisma.assetHistory.create({
+    data: {
+      assetType: 'COMPUTER',
+      computerId: computer.id,
+      action: 'CREATED',
+      actionDate: new Date(),
+      remarks: 'Asset registered in system',
+      performedBy: req.user!.username,
+    }
+  });
   await createAuditLog(req, { action: 'CREATE', module: 'COMPUTER', recordId: computer.id, newValues: body });
   res.status(201).json({ success: true, message: 'Computer added successfully', data: computer });
 };
@@ -106,6 +116,16 @@ export const updateComputer = async (req: AuthRequest, res: Response): Promise<v
       assetNumber: body.assetNumber || null,
     } as never,
   });
+  await prisma.assetHistory.create({
+    data: {
+      assetType: 'COMPUTER',
+      computerId: computer.id,
+      action: 'UPDATED',
+      actionDate: new Date(),
+      remarks: 'Asset details updated',
+      performedBy: req.user!.username,
+    }
+  });
   await createAuditLog(req, { action: 'UPDATE', module: 'COMPUTER', recordId: computer.id, oldValues: existing, newValues: body });
   res.json({ success: true, message: 'Computer updated successfully', data: computer });
 };
@@ -115,6 +135,16 @@ export const deleteComputer = async (req: AuthRequest, res: Response): Promise<v
   if (!existing) throw new AppError('Computer not found', 404);
   if (existing.status === 'ISSUED') throw new AppError('Cannot delete an issued computer. Return it first.', 400);
   await prisma.computer.update({ where: { id: req.params.id }, data: { isDeleted: true, deletedAt: new Date() } });
+  await prisma.assetHistory.create({
+    data: {
+      assetType: 'COMPUTER',
+      computerId: req.params.id,
+      action: 'DELETED',
+      actionDate: new Date(),
+      remarks: 'Asset marked as deleted',
+      performedBy: req.user!.username,
+    }
+  });
   await createAuditLog(req, { action: 'DELETE', module: 'COMPUTER', recordId: req.params.id, oldValues: existing });
   res.json({ success: true, message: 'Computer deleted successfully' });
 };
@@ -128,7 +158,7 @@ export const importComputers = async (req: AuthRequest, res: Response): Promise<
     try {
       await prisma.computer.create({
         data: {
-          computerType: (String(row['Computer Type'] || 'DESKTOP').toUpperCase() as never) || 'DESKTOP',
+          computerType: (String(row['Computer Type'] || 'DESKTOP').toUpperCase().replace(/\s+/g, '_') as never) || 'DESKTOP',
           cpuMake: String(row['CPU Make'] || ''),
           modelNumber: String(row['Model Number'] || ''),
           serialNumber: String(row['Serial Number'] || ''),

@@ -6,6 +6,23 @@ import path from 'path';
 import fs from 'fs';
 
 const execFileAsync = promisify(execFile);
+import { prisma } from '../config/database';
+
+export const dbCheck = async (_req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const count = await prisma.computer.count();
+    const dbUrl = process.env.DATABASE_URL || 'Not Set';
+    const cleanUrl = dbUrl.replace(/:[^:@]+@/, ':****@');
+    res.json({
+      success: true,
+      message: 'Database is connected and persistent.',
+      databaseUrl: cleanUrl,
+      computersCount: count
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Database check failed', error: String(err) });
+  }
+};
 
 export const backupDatabase = async (_req: AuthRequest, res: Response): Promise<void> => {
   const backupDir = path.join(process.cwd(), 'backups');

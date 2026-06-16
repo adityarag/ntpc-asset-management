@@ -98,7 +98,7 @@ export const issueAsset = async (req: AuthRequest, res: Response): Promise<void>
       [getAssignmentField(assetType)]: assetId,
       employeeId,
       action: 'ISSUED',
-      actionDate: issueDate ? new Date(issueDate) : new Date(),
+      actionDate: new Date(),
       toEmployee: employee.name,
       toLocation: location,
       remarks,
@@ -141,7 +141,7 @@ export const returnAsset = async (req: AuthRequest, res: Response): Promise<void
         [getAssignmentField(assetType)]: assetId,
         employeeId: assignment.employeeId,
         action: 'RETURNED',
-        actionDate: returnDate ? new Date(returnDate) : new Date(),
+        actionDate: new Date(),
         fromEmployee: assignment.employee.name,
         remarks,
         performedBy: req.user!.username,
@@ -200,7 +200,7 @@ export const transferAsset = async (req: AuthRequest, res: Response): Promise<vo
         [getAssignmentField(assetType)]: assetId,
         employeeId: newEmployeeId,
         action: 'TRANSFERRED',
-        actionDate: transferDate ? new Date(transferDate) : new Date(),
+        actionDate: new Date(),
         fromEmployee: assignment.employee.name,
         toEmployee: newEmployee.name,
         remarks,
@@ -247,7 +247,7 @@ export const getIssues = async (req: AuthRequest, res: Response): Promise<void> 
 
 export const getIssueHistory = async (req: AuthRequest, res: Response): Promise<void> => {
   const { assetType, assetId } = req.params;
-  const field = getAssignmentField(assetType as AssetType);
+  const field = getAssignmentField(assetType.toUpperCase() as AssetType);
 
   const history = await prisma.assetHistory.findMany({
     where: { assetType: assetType.toUpperCase(), [field]: assetId },

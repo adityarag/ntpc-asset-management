@@ -9,6 +9,7 @@ export const upsApi = createApi({ reducerPath: 'upsApi', baseQuery: bq('ups'), t
     createUpsDevice: b.mutation<{ success: boolean; data: UpsDevice }, Partial<UpsDevice>>({ query: (body) => ({ url: '/', method: 'POST', body }), invalidatesTags: ['UPS'] }),
     updateUpsDevice: b.mutation<{ success: boolean; data: UpsDevice }, { id: string } & Partial<UpsDevice>>({ query: ({ id, ...body }) => ({ url: `/${id}`, method: 'PUT', body }), invalidatesTags: ['UPS'] }),
     deleteUpsDevice: b.mutation<{ success: boolean }, string>({ query: (id) => ({ url: `/${id}`, method: 'DELETE' }), invalidatesTags: ['UPS'] }),
+    importUpsDevices: b.mutation<{ success: boolean; message: string; data: any }, FormData>({ query: (body) => ({ url: '/import', method: 'POST', body }), invalidatesTags: ['UPS'] }),
   }),
 });
-export const { useGetUpsDevicesQuery, useCreateUpsDeviceMutation, useUpdateUpsDeviceMutation, useDeleteUpsDeviceMutation } = upsApi;
+export const { useGetUpsDevicesQuery, useCreateUpsDeviceMutation, useUpdateUpsDeviceMutation, useDeleteUpsDeviceMutation, useImportUpsDevicesMutation } = upsApi;

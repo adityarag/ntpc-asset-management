@@ -28,9 +28,9 @@ export const getEmployees = async (req: AuthRequest, res: Response): Promise<voi
     ...(location && { location: location as any }),
     ...(search && {
       OR: [
-        { name: { contains: search, mode: 'insensitive' as const } },
-        { employeeId: { contains: search, mode: 'insensitive' as const } },
-        { designation: { contains: search, mode: 'insensitive' as const } },
+        { name: { contains: search } },
+        { employeeId: { contains: search } },
+        { designation: { contains: search } },
       ],
     }),
   };
@@ -104,6 +104,8 @@ export const importEmployees = async (req: AuthRequest, res: Response): Promise<
           contactNumber: String(row['Contact Number'] || ''),
           emailId: String(row['Email ID'] || ''),
           raxNumber: String(row['RAX No'] || ''),
+          location: (String(row['Location'] || 'PLANT_AREA').toUpperCase().replace(/\s+/g, '_') as never) || 'PLANT_AREA',
+          subLocation: String(row['Sub Location'] || ''),
           remarks: String(row['Remarks'] || ''),
         },
         create: {
@@ -113,6 +115,8 @@ export const importEmployees = async (req: AuthRequest, res: Response): Promise<
           contactNumber: String(row['Contact Number'] || ''),
           emailId: String(row['Email ID'] || ''),
           raxNumber: String(row['RAX No'] || ''),
+          location: (String(row['Location'] || 'PLANT_AREA').toUpperCase().replace(/\s+/g, '_') as never) || 'PLANT_AREA',
+          subLocation: String(row['Sub Location'] || ''),
           remarks: String(row['Remarks'] || ''),
         },
       });
