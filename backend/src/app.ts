@@ -104,15 +104,6 @@ app.use('/api/vendors', vendorRoutes);
 app.use('/api/audit', auditRoutes);
 app.use('/api/system', systemRoutes);
 
-// React Production Build
-const frontendPath = path.join(process.cwd(), "frontend-dist");
-
-app.use(express.static(frontendPath));
-
-app.get(/^\/(?!api).*/, (_req, res) => {
-  res.sendFile(path.join(frontendPath, "index.html"));
-});
-
 // ─── Error Handling ───────────────────────────
 app.use(notFound);
 app.use(errorHandler);
