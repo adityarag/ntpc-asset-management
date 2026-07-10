@@ -84,7 +84,7 @@ To run both the frontend and backend servers simultaneously:
     *   Terminal 1: `cd backend && npm run dev`
     *   Terminal 2: `cd frontend && npm run dev`
 
-The application will be available at **`http://localhost:3000`**
+The application will be available at **`http://localhost:3000`**.
 
 ---
 
